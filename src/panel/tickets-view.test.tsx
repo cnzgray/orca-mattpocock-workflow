@@ -100,7 +100,7 @@ describe('人员筛选行', () => {
 /** 菜单测试的默认工单：有创建人和更新时间，便于同时验证四个开关。 */
 function menuTicket(overrides: Partial<TicketSnapshot> = {}): TicketSnapshot {
   return makeTicket({
-    assignees: ['alice'],
+    assignees: [{ login: 'alice', displayName: null, avatarUrl: null }],
     author: { login: 'alice', displayName: 'Alice', avatarUrl: null },
     createdAt: '2026-05-01T00:00:00Z',
     updatedAt: '2026-05-02T00:00:00Z',
@@ -190,6 +190,9 @@ describe('行内显示菜单', () => {
     const assignees = mustFind('ticket-assignees')
     expect(assignees.textContent).toContain('alice')
     expect(assignees.textContent).not.toContain('@alice')
+    // 两组同时可见时加角色词，避免两个头像 + 名字分不清。
+    expect(mustFind('ticket-assignee-role').textContent).toBe(ZH['tickets.row.assignees'])
+    expect(mustFind('ticket-author-role').textContent).toBe(ZH['tickets.row.author'])
   })
 
   it('关闭创建人后时间带「创建」前缀，关闭创建时间后时间区消失', async () => {
@@ -204,12 +207,41 @@ describe('行内显示菜单', () => {
     expect(find('ticket-age')).toBeNull()
   })
 
+  it('行内显示入口在已加载行，与布局切换相邻', async () => {
+    await mount(view())
+
+    const loadedRow = mustFind('loaded-total').parentElement
+    const trigger = button('display-settings')
+
+    expect(loadedRow?.contains(trigger)).toBe(true)
+    expect(mustFind('sort-key').parentElement?.contains(trigger)).toBe(false)
+  })
+
+  it('行内显示菜单按行内顺序排列', async () => {
+    await mount(view())
+    await click(button('display-settings'))
+
+    const ids = [...mustFind('display-menu').querySelectorAll('button')].map((item) =>
+      item.getAttribute('data-testid'),
+    )
+    expect(ids).toEqual([
+      'display-assignees',
+      'display-author',
+      'display-created',
+      'display-updated',
+    ])
+  })
+
   it('本地 Markdown 后端不出现分配人开关，更新时间开关仍在', async () => {
     await mount(view({ backend: 'markdown' }))
     await click(button('display-settings'))
 
     expect(find('display-assignees')).toBeNull()
     expect(mustFind('display-updated')).not.toBeNull()
+    const ids = [...mustFind('display-menu').querySelectorAll('button')].map((item) =>
+      item.getAttribute('data-testid'),
+    )
+    expect(ids).toEqual(['display-author', 'display-created', 'display-updated'])
   })
 
   it('Esc 收起浮层并把焦点还给入口', async () => {

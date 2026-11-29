@@ -2,7 +2,7 @@
  * 解析 `gh api graphql` 的工单输出。输入是录制或真实的 JSON 文本，
  * 不在这里发起任何请求。
  */
-import { readAuthor, readAuthors, readLogin, readLogins, type AuthorFields } from '../../core/author.ts'
+import { readAuthor, readAuthors, readLogin, type AuthorFields } from '../../core/author.ts'
 import { isRecord } from '../../core/json.ts'
 import {
   invalidDetail,
@@ -224,7 +224,7 @@ function parseIssueNode(value: unknown, index: number, repository: string | unde
     state,
     labels: readLabels(value.labels),
     author: readAuthor(value.author, AUTHOR_FIELDS),
-    assignees: readAssigneeLogins(value.assignees),
+    assignees: readUserNodes(value.assignees),
     createdAt: readString(value.createdAt, `第 ${String(number)} 张票的创建时间`),
     updatedAt: readString(value.updatedAt, `第 ${String(number)} 张票的更新时间`),
     openBlockers: readOpenBlockers(value.issueDependenciesSummary),
@@ -232,17 +232,6 @@ function parseIssueNode(value: unknown, index: number, repository: string | unde
     ...(parent === undefined ? {} : { parent }),
     ...(url === null ? {} : { url }),
   }
-}
-
-/**
- * 列表里分配人的连接（`{ nodes: [...] }`）只带登录名。
- * 缺字段或形状不对时按空数组处理，与创建人的容错口径一致。
- * @param value - GraphQL 返回的 assignees 连接。
- * @returns 登录名数组。
- */
-function readAssigneeLogins(value: unknown): readonly string[] {
-  if (!isRecord(value)) return []
-  return readLogins(value.nodes, AUTHOR_FIELDS)
 }
 
 /**

@@ -146,7 +146,7 @@ describe('Gitea 工单后端', () => {
     expect(snapshot.tickets).toHaveLength(3)
   })
 
-  it('列表响应的分配人登录名进入快照', async () => {
+  it('列表响应的分配人进入快照', async () => {
     const { tracker } = trackerWith({
       issues: () =>
         apiCall([giteaIssue({ number: 15, title: '有分配人', assignees: ['alice', 'bob'] })], 1),
@@ -155,7 +155,7 @@ describe('Gitea 工单后端', () => {
 
     const snapshot = await tracker.fetchSnapshot('/workspace')
 
-    expect(snapshot.tickets[0]?.assignees).toEqual(['alice', 'bob'])
+    expect(snapshot.tickets[0]?.assignees).toEqual([giteaAuthor('alice'), giteaAuthor('bob')])
   })
 
   it('自建实例的头像按远端协议与端口补成绝对地址', async () => {

@@ -15,6 +15,11 @@ const NOW = Date.parse('2026-06-01T00:00:00Z')
 /** 有展示名、没有头像的创建人：行内显示名字与首字母色块。 */
 const ALICE: TicketAuthor = { login: 'alice', displayName: 'Alice', avatarUrl: null }
 
+/** 分配人测试用户：没有展示名与头像，行内显示登录名与首字母色块。 */
+function person(login: string): TicketAuthor {
+  return { login, displayName: null, avatarUrl: null }
+}
+
 function ticket(
   ref: string,
   parent?: string,
@@ -80,6 +85,12 @@ function count(markup: string, needle: string): number {
 function textOf(markup: string, testId: string): string {
   const pattern = new RegExp(`data-testid="${testId}"[^>]*>(.*?)</span>`, 'su')
   return markup.match(pattern)?.[1] ?? ''
+}
+
+/** 取某个 testid 的所有内文，按 DOM 顺序；用于同一组里的多个人。 */
+function textsOf(markup: string, testId: string): readonly string[] {
+  const pattern = new RegExp(`data-testid="${testId}"[^>]*>(.*?)</span>`, 'gu')
+  return [...markup.matchAll(pattern)].map((match) => match[1] ?? '')
 }
 
 /** 行按钮在文档里的顺序与层级标记。 */
@@ -214,7 +225,7 @@ describe('工单列表布局渲染', () => {
 describe('行内显示字段', () => {
   it('默认显示创建人与裸创建时间，不显示更新时间与分配人', () => {
     const markup = render([
-      ticket('#1', undefined, { author: ALICE, assignees: ['alice'] }),
+      ticket('#1', undefined, { author: ALICE, assignees: [person('alice')] }),
     ], 'flat')
 
     expect(markup).toContain('data-testid="ticket-author"')
@@ -263,9 +274,9 @@ describe('行内显示字段', () => {
     expect(markup).not.toContain('ticket-age')
   })
 
-  it('打开分配人时显示裸登录名，不加 @', () => {
+  it('打开分配人时显示头像与名字，不加 @', () => {
     const markup = render(
-      [ticket('#1', undefined, { assignees: ['alice', 'bob'] })],
+      [ticket('#1', undefined, { assignees: [person('alice'), person('bob')] })],
       'flat',
       new Set(),
       'github',
@@ -273,8 +284,10 @@ describe('行内显示字段', () => {
     )
 
     expect(markup).toContain('data-testid="ticket-assignees"')
-    expect(textOf(markup, 'ticket-assignee')).toBe('alice, bob')
-    expect(markup).not.toContain('@alice')
+    expect(textsOf(markup, 'ticket-assignee')).toEqual(['alice', 'bob'])
+    expect(count(markup, 'data-testid="ticket-assignee-avatar"')).toBe(2)
+    // 可见名字不带 @；悬停说明里的 @login 不算。
+    expect(markup).not.toContain('>@alice<')
     expect(markup).toContain(
       `aria-label="${ZH['tickets.row.assigneesLabel'].replace('{names}', 'alice, bob')}"`,
     )
@@ -288,20 +301,61 @@ describe('行内显示字段', () => {
 
   it('分配人超过两个时只显示前两个并追加 +N，悬停说明列出全部', () => {
     const markup = render(
-      [ticket('#1', undefined, { assignees: ['alice', 'bob', 'carol'] })],
+      [ticket('#1', undefined, { assignees: [person('alice'), person('bob'), person('carol')] })],
       'flat',
       new Set(),
       'github',
       { showAssignees: true },
     )
 
-    expect(textOf(markup, 'ticket-assignee')).toBe('alice, bob')
+    expect(textsOf(markup, 'ticket-assignee')).toEqual(['alice', 'bob'])
     expect(textOf(markup, 'ticket-assignee-more')).toBe('+1')
     expect(markup).toContain(
       `title="${ZH['tickets.row.assigneesMoreTitle']
         .replace('{count}', '1')
         .replace('{names}', 'alice, bob, carol')}"`,
     )
+  })
+
+  it('创建人与分配人同时显示时加角色词，只有一组时不加', () => {
+    const both = render(
+      [ticket('#1', undefined, { author: ALICE, assignees: [person('alice')] })],
+      'flat',
+      new Set(),
+      'github',
+      { showAssignees: true },
+    )
+    expect(both).toContain('data-testid="ticket-assignee-role"')
+    expect(both).toContain('data-testid="ticket-author-role"')
+
+    const authorOnly = render([ticket('#1', undefined, { author: ALICE })], 'flat')
+    expect(authorOnly).not.toContain('ticket-author-role')
+
+    const assigneeOnly = render(
+      [ticket('#1', undefined, { assignees: [person('alice')] })],
+      'flat',
+      new Set(),
+      'github',
+      { showAuthor: false, showAssignees: true },
+    )
+    expect(assigneeOnly).not.toContain('ticket-assignee-role')
+  })
+
+  it('分配人优先显示展示名，悬停给登录名', () => {
+    const markup = render(
+      [
+        ticket('#1', undefined, {
+          assignees: [{ login: 'alice', displayName: 'Alice', avatarUrl: null }],
+        }),
+      ],
+      'flat',
+      new Set(),
+      'github',
+      { showAssignees: true },
+    )
+
+    expect(textOf(markup, 'ticket-assignee')).toBe('Alice')
+    expect(markup).toContain('title="Alice（@alice）"')
   })
 
   it('更新时间无法解析时省略更新段，创建时间照常显示', () => {
@@ -331,7 +385,7 @@ describe('行内显示字段', () => {
 
   it('分配人排在创建人与时间之前', () => {
     const markup = render(
-      [ticket('#1', undefined, { author: ALICE, assignees: ['alice'] })],
+      [ticket('#1', undefined, { author: ALICE, assignees: [person('alice')] })],
       'flat',
       new Set(),
       'github',

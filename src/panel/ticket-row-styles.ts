@@ -63,16 +63,32 @@ export const AVATAR_COLORS: readonly string[] = [
   '#424a53',
 ]
 
-/** 创建人区：头像与用户名是同一个 flex 项，元信息行换行时整组一起走，不会被拆开。 */
-export const AUTHOR_GROUP_STYLE: CSSProperties = {
+/** 角色词：创建人与分配人同时出现时点明两组含义；只有一组时不加。 */
+export const PERSON_ROLE_STYLE: CSSProperties = {
+  color: COLORS.tertiary,
+  fontSize: 11,
+  lineHeight: '18px',
+  whiteSpace: 'nowrap',
+}
+
+/** 一个人：头像与名字锁成一组，元信息行换行时不会被拆开。 */
+export const PERSON_STYLE: CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
-  gap: 8,
+  gap: 4,
   minWidth: 0,
 }
 
-/** 创建人用户名：过长时省略，完整值放在 title 里。 */
-export const AUTHOR_NAME_STYLE: CSSProperties = {
+/** 创建人区：角色词 + 头像与用户名；整组随元信息行换行。 */
+export const AUTHOR_GROUP_STYLE: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 6,
+  minWidth: 0,
+}
+
+/** 行内用户名：过长时省略，完整值放在 title 里。创建人与分配人共用。 */
+export const PERSON_NAME_STYLE: CSSProperties = {
   maxWidth: '12ch',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -90,29 +106,13 @@ export const ROW_AGE_STYLE: CSSProperties = {
   whiteSpace: 'nowrap',
 }
 
-/** 分配人区：小人图标与登录名排成一组，随元信息行换行。 */
+/** 分配人区：角色词 + 最多两个「头像 + 名字」，随元信息行换行。 */
 export const ASSIGNEE_GROUP_STYLE: CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
-  gap: 4,
+  flexWrap: 'wrap',
+  gap: 6,
   minWidth: 0,
-}
-
-/** 分配人区的前导图标：字段标识，不带文字语义。 */
-export const ASSIGNEE_ICON_STYLE: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  flex: 'none',
-  color: COLORS.tertiary,
-  lineHeight: '18px',
-}
-
-/** 分配人登录名：裸远端用户名，窄侧栏下不截断。 */
-export const ASSIGNEE_NAME_STYLE: CSSProperties = {
-  color: COLORS.secondary,
-  fontSize: 11,
-  lineHeight: '18px',
-  whiteSpace: 'nowrap',
 }
 
 /** 分配人超过显示上限时的 `+N`，完整名单在悬停说明里。 */
@@ -129,9 +129,11 @@ export const ROW_DISPLAY_TRIGGER_STYLE: CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
+  boxSizing: 'border-box',
+  height: 26,
   border: `1px solid ${COLORS.border}`,
   borderRadius: 6,
-  padding: '1px 6px',
+  padding: '0 6px',
   color: COLORS.secondary,
   background: COLORS.surfaceRaised,
   cursor: 'pointer',

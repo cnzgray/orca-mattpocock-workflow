@@ -88,10 +88,12 @@ The MattWorkflow panel in Orca's right sidebar (`ui: "html"`, a React app runnin
   opening the detail and briefly shows "Copied"; when the clipboard is unavailable the row explains
   why and offers a read-only address. Without a link the number stays plain text and clicking it
   still opens the detail; clicking the title always opens the detail.
-- `row-display-control.tsx`: the toolbar's "Row details" icon and its popover with four row-display
-  toggles: author, created time, updated time and assignees. Author and created time are on by
-  default; updated time and assignees are off. Assignees show plain remote logins (no `@`, at most
-  two, then `+N`), and local Markdown hides that toggle because it has no assignees. The time area is
+- `row-display-control.tsx`: the loaded row's "Row details" icon and its popover with four row-display
+  toggles: assignees, author, created time and updated time. Author and created time are on by
+  default; updated time and assignees are off. Assignees show their avatar and name (display name
+  when given, otherwise the login), at most two, then `+N`; when assignees and the author are both
+  visible, both groups get a role label so the two people are distinguishable, and local Markdown
+  hides that toggle because it has no assignees. The time area is
   independent of the author: a row without a creator still shows "Created X", and turning the author
   off keeps the created time. Because of that decoupling, local Markdown rows now show "Created X"
   by default where they previously showed no time; turn the created-time toggle off per repository

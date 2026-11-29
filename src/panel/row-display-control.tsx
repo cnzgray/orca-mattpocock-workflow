@@ -18,16 +18,16 @@ import {
 } from './ticket-row-styles.ts'
 import type { RowField, RowFields } from './view-preference.ts'
 
-/** 浮层里的字段顺序与文案：创建信息在前，可选字段在后，与行内从左到右一致。 */
+/** 浮层里的字段顺序与文案：与行内从左到右一致，分配人在前，创建人与时间在后。 */
 const DISPLAY_ITEMS: readonly {
   readonly field: RowField
   readonly testId: string
   readonly messageId: MessageId
 }[] = [
+  { field: 'showAssignees', testId: 'display-assignees', messageId: 'tickets.row.assignees' },
   { field: 'showAuthor', testId: 'display-author', messageId: 'tickets.row.author' },
   { field: 'showCreatedAt', testId: 'display-created', messageId: 'tickets.row.createdAt' },
   { field: 'showUpdatedAt', testId: 'display-updated', messageId: 'tickets.row.updatedAt' },
-  { field: 'showAssignees', testId: 'display-assignees', messageId: 'tickets.row.assignees' },
 ]
 
 /** 行内显示配置入口。 */
@@ -40,7 +40,7 @@ export interface RowDisplayControlProps {
 }
 
 /**
- * 工具栏里的「行内显示」浮层：四个平级的显示开关。
+ * 已加载行里的「行内显示」浮层：四个平级的显示开关。
  * @param props - 当前开关、后端能力与切换回调。
  * @returns 图标按钮，展开时带字段开关浮层。
  */

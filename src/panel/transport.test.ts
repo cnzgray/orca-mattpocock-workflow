@@ -86,9 +86,9 @@ describe('快照响应校验', () => {
     expect(response).toMatchObject({ ok: false, error: { code: 'fetch-failed' } })
   })
 
-  it('assignees 不是字符串数组时拒绝', async () => {
+  it('assignees 仍是旧登录名字符串时拒绝', async () => {
     const response = await clientFor(
-      snapshot({ tickets: [ticket({ assignees: [1 as unknown as string] })] }),
+      snapshot({ tickets: [ticket({ assignees: ['alice' as never] })] }),
     ).get('/ws')
 
     expect(response).toMatchObject({ ok: false, error: { code: 'fetch-failed' } })

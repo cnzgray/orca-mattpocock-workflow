@@ -75,23 +75,6 @@ export function readAuthors(
 }
 
 /**
- * 从后端返回的用户数组里读出登录名，跳过识别不出来的元素。
- * 列表快照只存登录名，不读展示名与头像。
- * @param value - 后端返回的用户数组。
- * @param fields - 该后端使用的字段名。
- * @returns 登录名，保持输入顺序；字段缺失或形状不对时是空数组。
- */
-export function readLogins(value: unknown, fields: AuthorFields): readonly string[] {
-  if (!Array.isArray(value)) return []
-  const logins: string[] = []
-  for (const entry of value) {
-    const login = readLogin(entry, fields.login)
-    if (login !== null) logins.push(login)
-  }
-  return logins
-}
-
-/**
  * 把头像地址规范成可加载的绝对地址：只保留 `http` / `https`。
  * 相对路径按基准地址补全；补不出来（没有基准地址、不是合法 URL、非 http 协议）时为 null，
  * 由界面回退成首字母色块。

@@ -47,12 +47,12 @@ They share repository detection, command execution and error mapping in `shared.
   and cursor (the merged result is not trimmed); only a full refresh (Shift+click the refresh
   button), or an old cache that loaded only part of the list without a cursor, goes back to the
   first page.
-- People in the list: every ticket carries assignee logins (`assignees`), and the snapshot carries the
+- People in the list: every ticket carries structured assignees (`assignees`), and the snapshot carries the
   signed-in user (`viewer`). GitHub fetches `viewer.login` and `assignees(first: 10)` in the same
   GraphQL query; GitLab / Gitea list responses already carry assignees, plus one `glab api user` /
   `tea api /user` identity lookup sent in parallel with the list. A failed identity lookup only makes
   `viewer` null and does not affect the list; local Markdown has a null `viewer` and empty assignee
-  arrays. Assignees are stored as logins only; display names and avatars are not read.
+  arrays. Assignees keep display names and avatar URLs alongside the login.
 - Each backend declares its hierarchy capability explicitly: GitHub fetches `parent` with the list
   query (`#number` in the same repository, `owner/name#number` across repositories); GitLab queries
   the work-item hierarchy after the list returns, in batches of 100 iids (issue / task parents stored

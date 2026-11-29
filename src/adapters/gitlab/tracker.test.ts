@@ -227,14 +227,14 @@ describe('GitLab 工单后端', () => {
     expect(snapshot.tickets).toHaveLength(3)
   })
 
-  it('列表快照带分配人的登录名', async () => {
+  it('列表快照带结构化的分配人', async () => {
     const { tracker } = trackerWith({
       issues: () => issuesJson([gitlabIssue({ iid: 15, title: '有分配人', assignees: ['alice'] })]),
     })
 
     const snapshot = await tracker.fetchSnapshot('/workspace')
 
-    expect(snapshot.tickets[0]?.assignees).toEqual(['alice'])
+    expect(snapshot.tickets[0]?.assignees).toEqual([gitlabAuthor('alice')])
   })
 
   it('按工作项层级把任务挂在工单下', async () => {

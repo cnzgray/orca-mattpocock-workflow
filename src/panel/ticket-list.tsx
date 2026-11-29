@@ -16,7 +16,6 @@ import type {
 } from '../protocol/tracker.ts'
 import { authorName, authorTitle } from './author-text.ts'
 import { useMessages } from './i18n.ts'
-import { PersonIcon } from './icons.tsx'
 import { formatRelativeTime } from './relative-time.ts'
 import { SkillActionBadge } from './skill-action-badge.tsx'
 import type { PanelClient } from './transport.ts'
@@ -38,17 +37,17 @@ import {
 } from './task-panel-styles.ts'
 import {
   ASSIGNEE_GROUP_STYLE,
-  ASSIGNEE_ICON_STYLE,
   ASSIGNEE_MORE_STYLE,
-  ASSIGNEE_NAME_STYLE,
   AUTHOR_GROUP_STYLE,
-  AUTHOR_NAME_STYLE,
   CARD_MAIN_STYLE,
   CARD_META_STYLE,
   COLLAPSE_BUTTON_STYLE,
   COLLAPSE_SPACER_STYLE,
   LABEL_BADGE_STYLE,
   PARENT_BADGE_STYLE,
+  PERSON_NAME_STYLE,
+  PERSON_ROLE_STYLE,
+  PERSON_STYLE,
   ROW_AGE_STYLE,
 } from './ticket-row-styles.ts'
 import { CopyFailure, type CopyState } from './ticket-detail-fields.tsx'
@@ -431,6 +430,10 @@ function MetaRow(props: {
   const { shown, hidden } = pickRowLabels(extra, MAX_EXTRA_LABELS)
   const parent = ticket.parent
   const parentDisplay = parent === undefined ? undefined : clipRef(parent)
+  const assigneesShown = props.rowFields.showAssignees && ticket.assignees.length > 0
+  const authorShown = props.rowFields.showAuthor && ticket.author !== null
+  // 只有两组同时出现时才需要角色词；单组没有歧义，保持轻量。
+  const labeledRoles = assigneesShown && authorShown
 
   return (
     <span style={CARD_META_STYLE}>
@@ -465,28 +468,31 @@ function MetaRow(props: {
           +{String(hidden)}
         </span>
       ) : null}
-      {props.rowFields.showAssignees && ticket.assignees.length > 0 ? (
-        <AssigneeMeta assignees={ticket.assignees} />
+      {assigneesShown ? (
+        <AssigneeMeta assignees={ticket.assignees} showRole={labeledRoles} />
       ) : null}
-      {props.rowFields.showAuthor && ticket.author !== null ? (
-        <AuthorMeta author={ticket.author} />
+      {authorShown && ticket.author !== null ? (
+        <AuthorMeta author={ticket.author} showRole={labeledRoles} />
       ) : null}
       <TimeMeta
         createdAt={ticket.createdAt}
         updatedAt={ticket.updatedAt}
         now={props.now}
         fields={props.rowFields}
-        authorShown={props.rowFields.showAuthor && ticket.author !== null}
+        authorShown={authorShown}
       />
     </span>
   )
 }
 
-/** 分配人区：小人图标后接裸远端登录名，最多两个，其余折成 `+N`；不读头像。 */
-function AssigneeMeta(props: { readonly assignees: readonly string[] }): React.ReactElement {
+/** 分配人区：头像 + 名字，最多两个，其余折成 `+N`；与创建人同时出现时加角色词。 */
+function AssigneeMeta(props: {
+  readonly assignees: readonly TicketAuthor[]
+  readonly showRole: boolean
+}): React.ReactElement {
   const t = useMessages()
   const separator = t('tickets.row.assigneesSeparator')
-  const all = props.assignees.join(separator)
+  const all = props.assignees.map((user) => authorName(user)).join(separator)
   const shown = props.assignees.slice(0, MAX_ROW_ASSIGNEES)
   const hidden = props.assignees.length - shown.length
 
@@ -498,12 +504,19 @@ function AssigneeMeta(props: { readonly assignees: readonly string[] }): React.R
       title={t('tickets.row.assigneesLabel', { names: all })}
       style={ASSIGNEE_GROUP_STYLE}
     >
-      <span aria-hidden="true" style={ASSIGNEE_ICON_STYLE}>
-        <PersonIcon />
-      </span>
-      <span data-testid="ticket-assignee" style={ASSIGNEE_NAME_STYLE}>
-        {shown.join(separator)}
-      </span>
+      {props.showRole ? (
+        <span data-testid="ticket-assignee-role" aria-hidden="true" style={PERSON_ROLE_STYLE}>
+          {t('tickets.row.assignees')}
+        </span>
+      ) : null}
+      {shown.map((user) => (
+        <span key={user.login} style={PERSON_STYLE}>
+          <UserAvatar user={user} role="assignee" size={16} testId="ticket-assignee-avatar" />
+          <span data-testid="ticket-assignee" title={authorTitle(user, t)} style={PERSON_NAME_STYLE}>
+            {authorName(user)}
+          </span>
+        </span>
+      ))}
       {hidden > 0 ? (
         <span
           data-testid="ticket-assignee-more"
@@ -517,8 +530,11 @@ function AssigneeMeta(props: { readonly assignees: readonly string[] }): React.R
   )
 }
 
-/** 创建人区：头像与用户名锁成一组；时间独立成块，没有创建人的行也能显示时间。 */
-function AuthorMeta(props: { readonly author: TicketAuthor }): React.ReactElement {
+/** 创建人区：头像 + 名字；与分配人同时出现时加角色词。 */
+function AuthorMeta(props: {
+  readonly author: TicketAuthor
+  readonly showRole: boolean
+}): React.ReactElement {
   const t = useMessages()
   const { author } = props
   const name = authorName(author)
@@ -526,9 +542,16 @@ function AuthorMeta(props: { readonly author: TicketAuthor }): React.ReactElemen
 
   return (
     <span data-testid="ticket-author-group" style={AUTHOR_GROUP_STYLE}>
-      <UserAvatar user={author} role="creator" size={16} testId="ticket-avatar" />
-      <span data-testid="ticket-author" title={full} style={AUTHOR_NAME_STYLE}>
-        {name}
+      {props.showRole ? (
+        <span data-testid="ticket-author-role" aria-hidden="true" style={PERSON_ROLE_STYLE}>
+          {t('tickets.row.author')}
+        </span>
+      ) : null}
+      <span style={PERSON_STYLE}>
+        <UserAvatar user={author} role="creator" size={16} testId="ticket-avatar" />
+        <span data-testid="ticket-author" title={full} style={PERSON_NAME_STYLE}>
+          {name}
+        </span>
       </span>
     </span>
   )

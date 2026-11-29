@@ -1561,7 +1561,14 @@ describe('当前用户与分配人的快照传播', () => {
     const store = memoryStore()
     store.entries.set(
       ROOT,
-      storeEntry({ tickets: [ticket(5, { assignees: ['alice'] }), ticket(4)] }),
+      storeEntry({
+        tickets: [
+          ticket(5, {
+            assignees: [{ login: 'alice', displayName: null, avatarUrl: null }],
+          }),
+          ticket(4),
+        ],
+      }),
     )
     const { tracker } = pagedTracker(new Map())
 
@@ -1571,7 +1578,9 @@ describe('当前用户与分配人的快照传播', () => {
 
     expect(snapshot.source).toBe('cache')
     expect(snapshot.viewer).toBe('cnzgray')
-    expect(snapshot.tickets.find((item) => item.ref === '#5')?.assignees).toEqual(['alice'])
+    expect(snapshot.tickets.find((item) => item.ref === '#5')?.assignees).toEqual([
+      { login: 'alice', displayName: null, avatarUrl: null },
+    ])
   })
 
   it('全量刷新更新当前用户，并写回缓存', async () => {

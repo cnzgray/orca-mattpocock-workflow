@@ -4,7 +4,7 @@
  *
  * 这里不发起任何请求，也不执行任何命令。
  */
-import { readAuthor, readLogin, readLogins, type AuthorFields } from '../../core/author.ts'
+import { readAuthor, readAuthors, readLogin, type AuthorFields } from '../../core/author.ts'
 import { isRecord } from '../../core/json.ts'
 import { readOptionalString } from '../../core/ticket-detail.ts'
 import type { Ticket, TicketState } from '../../core/ticket.ts'
@@ -141,7 +141,7 @@ function parseIssue(value: unknown, index: number, avatarBaseUrl?: string): Pars
       state,
       labels: readLabels(value.labels),
       author: readAuthor(value.user, GITEA_AUTHOR_FIELDS, avatarBaseUrl),
-      assignees: readLogins(value.assignees, GITEA_AUTHOR_FIELDS),
+      assignees: readAuthors(value.assignees, GITEA_AUTHOR_FIELDS, avatarBaseUrl),
       createdAt: readString(value.created_at, `第 ${String(number)} 张票的创建时间`),
       updatedAt: readString(value.updated_at, `第 ${String(number)} 张票的更新时间`),
       openBlockers: 0,

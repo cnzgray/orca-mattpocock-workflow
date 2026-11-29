@@ -38,7 +38,7 @@ The cache-key choice lives in one place: `storeKeyOf` (managed backends use repo
 Markdown uses workspace scope). Introduced in #7.
 
 The panel's view preference (filter, sort key, direction, the two people toggles, the four row-display
-toggles (author, created time, updated time, assignees) and layout) follows the same rule, but the
+toggles (assignees, author, created time, updated time) and layout) follows the same rule, but the
 panel cannot see repository scope, so it uses the repository identity from the snapshot instead:
 `viewPreferenceKey` (`src/panel/view-preference.ts`).
 
@@ -116,7 +116,7 @@ Code: `src/core/ticket.ts` (`TrackerSnapshot.viewer`), `src/protocol/tracker.ts`
 ## People filter
 
 Two independent toggles in the list view: "Assigned to me" and "Created by me". The data comes from
-the snapshot's viewer and each ticket's assignee logins; matching is implemented once, in the
+the snapshot's viewer and each ticket's assignees' logins; matching is implemented once, in the
 presentation logic of `src/panel/ticket-view.ts`.
 
 - Both off: no people filtering; one on: only that role; both on: the union (assigned to me ∪
@@ -129,11 +129,11 @@ presentation logic of `src/panel/ticket-view.ts`.
 - When the viewer is `null`, the whole row is not rendered; saved toggles are kept and take effect
   again once the identity is back.
 
-List snapshots store assignees as remote logins only (`Ticket.assignees` /
-`TicketSnapshot.assignees`), without display names or avatars; the structured `TicketAuthor`
-assignees in details are unchanged. Changing assignees in a detail does not immediately write back
-to the list snapshot (`assignSelf` would need another viewer lookup); the next refresh catches up,
-and until then the people filter may still use the old assignees.
+List snapshots store assignees as structured `TicketAuthor` records (`Ticket.assignees` /
+`TicketSnapshot.assignees`), with login, display name and avatar; detail assignees use the same
+shape. Changing assignees in a detail does not immediately write back to the list snapshot
+(`assignSelf` would need another viewer lookup); the next refresh catches up, and until then the
+people filter may still use the old assignees.
 
 ## Flat layout
 

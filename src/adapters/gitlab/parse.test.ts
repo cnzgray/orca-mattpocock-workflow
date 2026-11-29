@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { GITLAB_USER_OUTPUT, gitlabIssue } from './fixtures.ts'
+import { GITLAB_USER_OUTPUT, gitlabAuthor, gitlabIssue } from './fixtures.ts'
 import {
   encodeProjectPath,
   hasNativeBlockingLinks,
@@ -219,7 +219,7 @@ describe('GitLab 批量阻塞计数解析', () => {
 })
 
 describe('GitLab 人员信息解析', () => {
-  it('列表响应的 assignees[].username 变成登录名数组', () => {
+  it('列表响应的 assignees[] 变成结构化用户', () => {
     const parsed = parseIssuesPage(
       JSON.stringify([
         gitlabIssue({
@@ -230,7 +230,10 @@ describe('GitLab 人员信息解析', () => {
       ]),
     )
 
-    expect(parsed[0]?.ticket.assignees).toEqual(['cnzgray', 'alice'])
+    expect(parsed[0]?.ticket.assignees).toEqual([
+      gitlabAuthor('cnzgray'),
+      gitlabAuthor('alice'),
+    ])
   })
 
   it('分配人字段缺失或条目形状不对时跳过，按空数组处理', () => {
@@ -245,7 +248,9 @@ describe('GitLab 人员信息解析', () => {
     const parsed = parseIssuesPage(output)
 
     expect(parsed[0]?.ticket.assignees).toEqual([])
-    expect(parsed[1]?.ticket.assignees).toEqual(['carol'])
+    expect(parsed[1]?.ticket.assignees).toEqual([
+      { login: 'carol', displayName: null, avatarUrl: null },
+    ])
   })
 
   it('当前用户取 glab api user 的 username', () => {

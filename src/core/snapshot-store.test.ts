@@ -40,7 +40,7 @@ function ticket(overrides: Partial<Ticket> = {}): Ticket {
     state: 'open',
     labels: ['ready-for-agent'],
     author: { login: 'cnzgray', displayName: null, avatarUrl: null },
-    assignees: ['cnzgray'],
+    assignees: [{ login: 'cnzgray', displayName: null, avatarUrl: null }],
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
     openBlockers: 0,
@@ -154,9 +154,14 @@ describe('本地快照库的票文件', () => {
     ).toBeUndefined()
   })
 
-  it('分配人不是字符串数组时整票作废', () => {
+  it('分配人不是用户对象数组时整票作废', () => {
     expect(
-      parseSnapshotTicket(JSON.stringify({ ...ticket(), assignees: ['alice', 42] })),
+      parseSnapshotTicket(
+        JSON.stringify({
+          ...ticket(),
+          assignees: [{ login: 'alice', displayName: null, avatarUrl: null }, 42],
+        }),
+      ),
     ).toBeUndefined()
   })
 

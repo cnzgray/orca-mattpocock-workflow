@@ -23,12 +23,11 @@ Ticket details:
 - `author.ts` is the only entry point for remote users: `readAuthor` / `readAuthors` read fields by
   backend-specific names, treat a whole user as null when the login is empty (without dropping the
   row), and accept only absolute http(s) avatar URLs, completing instance-relative paths against the
-  backend-provided base. Lists and details share these rules. `readLogins` uses the same tolerance
-  but reads logins only, for the assignees in list snapshots (no display names or avatars).
-- `snapshot-store.ts` is the model of the local snapshot store (format version 4): meta keeps the
+  backend-provided base. Lists and details share these rules.
+- `snapshot-store.ts` is the model of the local snapshot store (format version 5): meta keeps the
   store revision, repository identity, source revision, ticket refs, tombstones and the overview
   metrics computed at write time; each ticket has its own file with the signed-in user `viewer` and
-  assignee logins `assignees`. A version mismatch or a missing/mistyped meta field voids the whole
+  structured assignees `assignees`. A version mismatch or a missing/mistyped meta field voids the whole
   entry and the host refetches everything; `metrics` is the one exception — a malformed metrics blob
   is dropped and recomputed on read while the ticket data stays usable. One unreadable ticket file
   only makes that cache key look empty and never affects other workspaces.

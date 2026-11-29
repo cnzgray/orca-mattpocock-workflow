@@ -217,11 +217,8 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
         filter={preference.filter}
         sortKey={preference.sortKey}
         direction={preference.direction}
-        rowFields={preference}
-        assigneesAvailable={snapshot !== null && snapshot.backend !== 'markdown'}
         onFilter={setFilter}
         onSort={toggleSort}
-        onToggleRowField={toggleRowField}
         onNewFeature={newFeature}
         onNewBug={newBug}
       />
@@ -254,6 +251,7 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
             onLoadMore={loadMore}
             onNewFeature={newFeature}
             onNewBug={newBug}
+            onToggleRowField={toggleRowField}
             onPick={props.onOpenTicket}
             onSkillAction={actions.onSkillAction}
             onToggleCollapse={toggleCollapse}
@@ -326,6 +324,7 @@ function TicketRows(props: {
   readonly onLoadMore: () => void
   readonly onNewFeature: () => void
   readonly onNewBug: () => void
+  readonly onToggleRowField: (field: RowField) => void
   readonly onPick: (ticket: TicketSnapshot) => void
   readonly onSkillAction: (ticket: TicketSnapshot) => void
   readonly onToggleCollapse: (ref: string) => void
@@ -347,6 +346,11 @@ function TicketRows(props: {
             compact
             onNewFeature={props.onNewFeature}
             onNewBug={props.onNewBug}
+          />
+          <RowDisplayControl
+            fields={props.rowFields}
+            assigneesAvailable={props.snapshot.backend !== 'markdown'}
+            onToggleField={props.onToggleRowField}
           />
           <LayoutToggle
             layout={props.layout}
@@ -570,12 +574,8 @@ function Toolbar(props: {
   readonly filter: TicketFilter
   readonly sortKey: TicketSortKey
   readonly direction: SortDirection
-  readonly rowFields: RowFields
-  /** 当前后端是否有分配人概念；本地 Markdown 不出现分配人开关。 */
-  readonly assigneesAvailable: boolean
   readonly onFilter: (filter: TicketFilter) => void
   readonly onSort: (key: TicketSortKey) => void
-  readonly onToggleRowField: (field: RowField) => void
   readonly onNewFeature: () => void
   readonly onNewBug: () => void
 }): React.ReactElement {
@@ -644,11 +644,6 @@ function Toolbar(props: {
           </button>
         </div>
       )}
-      <RowDisplayControl
-        fields={props.rowFields}
-        assigneesAvailable={props.assigneesAvailable}
-        onToggleField={props.onToggleRowField}
-      />
     </div>
   )
 }

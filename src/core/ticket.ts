@@ -42,11 +42,8 @@ export interface Ticket {
   readonly labels: readonly string[]
   /** 创建人；本地 Markdown 没有创建人，为 null。 */
   readonly author: TicketAuthor | null
-  /**
-   * 分配人的远端登录名；后端没有分配人概念时为空数组。
-   * 列表只需要判断「是不是我」，不存展示名与头像。
-   */
-  readonly assignees: readonly string[]
+  /** 分配人；后端没有分配人概念时为空数组。列表用它筛选「分配给我」并展示头像。 */
+  readonly assignees: readonly TicketAuthor[]
   readonly createdAt: string
   readonly updatedAt: string
   /**

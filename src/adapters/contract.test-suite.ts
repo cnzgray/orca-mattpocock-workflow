@@ -213,12 +213,9 @@ function describeListContract(fixture: TrackerContractFixture): void {
       expect(['open', 'closed']).toContain(ticket.state)
       expect(Array.isArray(ticket.labels)).toBe(true)
       expect(ticket.openBlockers).toBeGreaterThanOrEqual(0)
-      // 分配人只存登录名：字段缺失按空数组，条目必须是非空登录名。
+      // 分配人是结构化用户：字段缺失按空数组，条目必须带非空登录名。
       expect(Array.isArray(ticket.assignees)).toBe(true)
-      for (const login of ticket.assignees) {
-        expect(typeof login).toBe('string')
-        expect(login.length).toBeGreaterThan(0)
-      }
+      for (const assignee of ticket.assignees) expectUser(assignee)
     }
   })
 

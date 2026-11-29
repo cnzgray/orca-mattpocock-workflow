@@ -31,7 +31,7 @@ const RECORDED_ISSUES = {
             updatedAt: '2026-11-12T14:11:38Z',
             labels: { nodes: [{ name: 'enhancement' }, { name: 'ready-for-agent' }] },
             author: AUTHOR,
-            assignees: { nodes: [{ login: 'cnzgray' }] },
+            assignees: { nodes: [AUTHOR] },
             issueDependenciesSummary: { blockedBy: 0 },
           },
           {
@@ -42,7 +42,20 @@ const RECORDED_ISSUES = {
             updatedAt: '2026-11-12T14:14:19Z',
             labels: { nodes: [{ name: 'enhancement' }, { name: 'ready-for-agent' }] },
             author: AUTHOR,
-            assignees: { nodes: [{ login: 'alice' }, { login: 'bob' }] },
+            assignees: {
+              nodes: [
+                {
+                  login: 'alice',
+                  name: 'Alice',
+                  avatarUrl: 'https://avatars.githubusercontent.com/u/4001?v=4',
+                },
+                {
+                  login: 'bob',
+                  name: null,
+                  avatarUrl: 'https://avatars.githubusercontent.com/u/4002?v=4',
+                },
+              ],
+            },
             issueDependenciesSummary: { blockedBy: 1 },
             parent: {
               number: 15,
@@ -216,6 +229,7 @@ export const GH_REVISION_OUTPUT = JSON.stringify({
 const GITHUB_USERS: Readonly<Record<string, { readonly name: string | null; readonly id: number }>> =
   {
     dave: { name: 'Dave', id: 4004 },
+    cnzgray: { name: 'Cnzgray', id: 1234 },
     alice: { name: 'Alice', id: 4001 },
     bob: { name: null, id: 4002 },
     carol: { name: null, id: 4003 },

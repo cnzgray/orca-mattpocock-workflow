@@ -219,8 +219,8 @@ export interface TicketSnapshot {
   readonly labels: readonly string[]
   /** 创建人；本地 Markdown 没有创建人，为 null。 */
   readonly author: TicketAuthor | null
-  /** 分配人的远端登录名；后端没有分配人概念时为空数组。 */
-  readonly assignees: readonly string[]
+  /** 分配人；后端没有分配人概念时为空数组。 */
+  readonly assignees: readonly TicketAuthor[]
   /** 该票对应的技能动作；`none` 表示不提供注入入口。判定在 core，界面只展示。 */
   readonly skillAction: TicketSkillAction
   /** 判定依据；界面用它渲染原因徽标和悬停说明。 */

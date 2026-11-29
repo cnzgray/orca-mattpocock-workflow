@@ -33,7 +33,7 @@ describe('GraphQL 工单解析', () => {
         displayName: 'Cnzgray',
         avatarUrl: 'https://avatars.githubusercontent.com/u/1234?v=4',
       },
-      assignees: ['cnzgray'],
+      assignees: [ghAuthor('cnzgray')],
       createdAt: '2026-11-12T14:11:22Z',
       updatedAt: '2026-11-12T14:11:38Z',
       openBlockers: 0,
@@ -283,14 +283,16 @@ describe('GraphQL 详情解析', () => {
 })
 
 describe('GraphQL 人员信息解析', () => {
-  it('同一次响应里读出当前用户与每张票的分配人登录名', () => {
+  it('同一次响应里读出当前用户与每张票的分配人', () => {
     const parsed = parseIssueGraphql(GH_ISSUES_OUTPUT)
 
     expect(parsed.viewer).toBe('cnzgray')
-    expect(parsed.tickets.find((ticket) => ticket.number === 15)?.assignees).toEqual(['cnzgray'])
+    expect(parsed.tickets.find((ticket) => ticket.number === 15)?.assignees).toEqual([
+      ghAuthor('cnzgray'),
+    ])
     expect(parsed.tickets.find((ticket) => ticket.number === 16)?.assignees).toEqual([
-      'alice',
-      'bob',
+      ghAuthor('alice'),
+      ghAuthor('bob'),
     ])
   })
 
@@ -357,7 +359,9 @@ describe('GraphQL 人员信息解析', () => {
     const parsed = parseIssueGraphql(output)
 
     expect(parsed.tickets[0]?.assignees).toEqual([])
-    expect(parsed.tickets[1]?.assignees).toEqual(['carol'])
+    expect(parsed.tickets[1]?.assignees).toEqual([
+      { login: 'carol', displayName: null, avatarUrl: null },
+    ])
   })
 
   it('增量响应也带当前用户', () => {

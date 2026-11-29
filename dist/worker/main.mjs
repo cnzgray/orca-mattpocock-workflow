@@ -71,7 +71,7 @@ function isRecord(value) {
 }
 
 // src/core/snapshot-store.ts
-var SNAPSHOT_STORE_VERSION = 4;
+var SNAPSHOT_STORE_VERSION = 5;
 var BACKENDS = ["github", "gitlab", "gitea", "markdown"];
 var HIERARCHIES = ["native", "convention", "none"];
 function serializeSnapshotStoreMeta(meta) {
@@ -341,7 +341,7 @@ function readTicket(value) {
   if (labels === void 0) return void 0;
   const author = readAuthor(value.author);
   if (author === void 0) return void 0;
-  const assignees = readStringArray(value.assignees);
+  const assignees = readAuthorArray(value.assignees);
   if (assignees === void 0) return void 0;
   const closedAt = value.closedAt;
   if (closedAt !== void 0 && typeof closedAt !== "string") return void 0;
@@ -402,6 +402,16 @@ function readAuthor(value) {
     displayName: displayName ?? null,
     avatarUrl: avatarUrl ?? null
   };
+}
+function readAuthorArray(value) {
+  if (!Array.isArray(value)) return void 0;
+  const authors = [];
+  for (const item of value) {
+    const author = readAuthor(item);
+    if (author === null || author === void 0) return void 0;
+    authors.push(author);
+  }
+  return authors;
 }
 function readState(value) {
   if (value === "open" || value === "closed") return value;
@@ -1134,15 +1144,6 @@ function readAuthors(value, fields, avatarBaseUrl2) {
   }
   return authors;
 }
-function readLogins(value, fields) {
-  if (!Array.isArray(value)) return [];
-  const logins = [];
-  for (const entry of value) {
-    const login = readLogin(entry, fields.login);
-    if (login !== null) logins.push(login);
-  }
-  return logins;
-}
 function normalizeAvatarUrl(value, baseUrl) {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -1298,7 +1299,7 @@ function parseIssue(value, index, avatarBaseUrl2) {
       state,
       labels: readLabels(value.labels),
       author: readAuthor2(value.user, GITEA_AUTHOR_FIELDS, avatarBaseUrl2),
-      assignees: readLogins(value.assignees, GITEA_AUTHOR_FIELDS),
+      assignees: readAuthors(value.assignees, GITEA_AUTHOR_FIELDS, avatarBaseUrl2),
       createdAt: readString2(value.created_at, `\u7B2C ${String(number)} \u5F20\u7968\u7684\u521B\u5EFA\u65F6\u95F4`),
       updatedAt: readString2(value.updated_at, `\u7B2C ${String(number)} \u5F20\u7968\u7684\u66F4\u65B0\u65F6\u95F4`),
       openBlockers: 0,
@@ -1687,7 +1688,7 @@ function parseIssue2(value, index) {
       state,
       labels: readLabels2(value.labels),
       author: readAuthor2(value.author, GITLAB_AUTHOR_FIELDS),
-      assignees: readLogins(value.assignees, GITLAB_AUTHOR_FIELDS),
+      assignees: readAuthors(value.assignees, GITLAB_AUTHOR_FIELDS),
       createdAt: readString3(value.created_at, `\u7B2C ${String(iid)} \u5F20\u7968\u7684\u521B\u5EFA\u65F6\u95F4`),
       updatedAt: readString3(value.updated_at, `\u7B2C ${String(iid)} \u5F20\u7968\u7684\u66F4\u65B0\u65F6\u95F4`),
       openBlockers: 0,
@@ -3258,7 +3259,7 @@ function parseIssueNode(value, index, repository) {
     state,
     labels: readLabels4(value.labels),
     author: readAuthor2(value.author, AUTHOR_FIELDS),
-    assignees: readAssigneeLogins(value.assignees),
+    assignees: readUserNodes(value.assignees),
     createdAt: readString4(value.createdAt, `\u7B2C ${String(number)} \u5F20\u7968\u7684\u521B\u5EFA\u65F6\u95F4`),
     updatedAt: readString4(value.updatedAt, `\u7B2C ${String(number)} \u5F20\u7968\u7684\u66F4\u65B0\u65F6\u95F4`),
     openBlockers: readOpenBlockers(value.issueDependenciesSummary),
@@ -3266,10 +3267,6 @@ function parseIssueNode(value, index, repository) {
     ...parent === void 0 ? {} : { parent },
     ...url === null ? {} : { url }
   };
-}
-function readAssigneeLogins(value) {
-  if (!isRecord(value)) return [];
-  return readLogins(value.nodes, AUTHOR_FIELDS);
 }
 function readRepositoryName(repository) {
   const name = repository.nameWithOwner;
@@ -3672,7 +3669,7 @@ var ISSUE_NODES = `nodes {
         closedAt
         labels(first: 50) { nodes { name } }
         author { ${GITHUB_USER_FIELDS} }
-        assignees(first: 10) { nodes { login } }
+        assignees(first: 10) { nodes { ${GITHUB_USER_FIELDS} } }
         issueDependenciesSummary { blockedBy }
         parent { number repository { nameWithOwner } }
       }`;

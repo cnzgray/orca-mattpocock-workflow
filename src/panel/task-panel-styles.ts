@@ -402,7 +402,7 @@ export const LOADED_ROW_STYLE: CSSProperties = {
   minWidth: 0,
 }
 
-/** 已加载行右侧：新建需求 / bug 在前，布局切换在后，整体靠右。 */
+/** 已加载行右侧：新建需求 / bug 在前，行内显示与布局切换在后，整体靠右。 */
 export const LOADED_TRAILING_STYLE: CSSProperties = {
   display: 'flex',
   flexWrap: 'wrap',

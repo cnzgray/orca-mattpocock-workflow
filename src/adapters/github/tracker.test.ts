@@ -83,8 +83,8 @@ describe('GitHub 工单后端', () => {
 
     expect(snapshot.viewer).toBe('cnzgray')
     expect(snapshot.tickets.find((ticket) => ticket.number === 16)?.assignees).toEqual([
-      'alice',
-      'bob',
+      ghAuthor('alice'),
+      ghAuthor('bob'),
     ])
     expect(calls.map((call) => call[0])).toEqual(['git', 'gh'])
   })

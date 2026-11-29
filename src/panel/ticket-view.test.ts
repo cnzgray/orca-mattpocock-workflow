@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { TicketSnapshot, TicketStatus } from '../protocol/tracker.ts'
+import type { TicketAuthor, TicketSnapshot, TicketStatus } from '../protocol/tracker.ts'
 import { countByFilter, countTickets, filterTickets, viewTickets, type PeopleFilter } from './ticket-view.ts'
 
 const NONE: PeopleFilter = { assignedToMe: false, createdByMe: false }
@@ -8,12 +8,17 @@ const ASSIGNED: PeopleFilter = { assignedToMe: true, createdByMe: false }
 const CREATED: PeopleFilter = { assignedToMe: false, createdByMe: true }
 const BOTH: PeopleFilter = { assignedToMe: true, createdByMe: true }
 
+/** 分配人只需要登录名；展示名与头像不参与筛选判断。 */
+function person(login: string): TicketAuthor {
+  return { login, displayName: null, avatarUrl: null }
+}
+
 function ticket(
   number: number,
   options: {
     readonly status?: TicketStatus
     readonly author?: string | null
-    readonly assignees?: readonly string[]
+    readonly assignees?: readonly TicketAuthor[]
   } = {},
 ): TicketSnapshot {
   const status = options.status ?? 'open'
@@ -40,12 +45,12 @@ function ticket(
 }
 
 const TICKETS: readonly TicketSnapshot[] = [
-  ticket(1, { status: 'ready', assignees: ['Me'] }),
+  ticket(1, { status: 'ready', assignees: [person('Me')] }),
   ticket(2, { status: 'ready', author: 'me' }),
-  ticket(3, { status: 'ready', assignees: ['alice'], author: 'alice' }),
-  ticket(4, { status: 'blocked', assignees: ['me'] }),
+  ticket(3, { status: 'ready', assignees: [person('alice')], author: 'alice' }),
+  ticket(4, { status: 'blocked', assignees: [person('me')] }),
   ticket(5, { status: 'open', author: 'me' }),
-  ticket(6, { status: 'closed', assignees: ['me'] }),
+  ticket(6, { status: 'closed', assignees: [person('me')] }),
   ticket(7, { status: 'closed', author: 'me' }),
   ticket(8, { status: 'open', author: null }),
 ]
@@ -146,7 +151,7 @@ describe('人员计数', () => {
   })
 
   it('同一张票既是分配给我又是我创建的时两个计数各算一次', () => {
-    const view = viewTickets([ticket(9, { assignees: ['me'], author: 'me' })], query('all', NONE))
+    const view = viewTickets([ticket(9, { assignees: [person('me')], author: 'me' })], query('all', NONE))
 
     expect(view.counts).toEqual({ assignedToMe: 1, createdByMe: 1 })
   })

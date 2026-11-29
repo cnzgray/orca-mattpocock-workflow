@@ -49,7 +49,7 @@ const ISSUE_NODES = `nodes {
         closedAt
         labels(first: 50) { nodes { name } }
         author { ${GITHUB_USER_FIELDS} }
-        assignees(first: 10) { nodes { login } }
+        assignees(first: 10) { nodes { ${GITHUB_USER_FIELDS} } }
         issueDependenciesSummary { blockedBy }
         parent { number repository { nameWithOwner } }
       }`

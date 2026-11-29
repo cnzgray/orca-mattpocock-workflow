@@ -25553,7 +25553,7 @@
     if (!("skillActionReason" in value) || !isActionReason(value.skillActionReason)) return false;
     if (!("assignees" in value) || !Array.isArray(value.assignees)) return false;
     if ("url" in value && (typeof value.url !== "string" || value.url.length === 0)) return false;
-    return value.assignees.every((login) => typeof login === "string" && login.length > 0);
+    return value.assignees.every(isTicketAuthor);
   }
   function isSkillAction(value) {
     return TICKET_SKILL_ACTIONS.some((action) => action === value);
@@ -31302,13 +31302,25 @@ ${MARKDOWN_SHEET}
     "#953800",
     "#424a53"
   ];
+  var PERSON_ROLE_STYLE = {
+    color: COLORS.tertiary,
+    fontSize: 11,
+    lineHeight: "18px",
+    whiteSpace: "nowrap"
+  };
+  var PERSON_STYLE = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    minWidth: 0
+  };
   var AUTHOR_GROUP_STYLE = {
     display: "inline-flex",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     minWidth: 0
   };
-  var AUTHOR_NAME_STYLE = {
+  var PERSON_NAME_STYLE = {
     maxWidth: "12ch",
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -31326,21 +31338,9 @@ ${MARKDOWN_SHEET}
   var ASSIGNEE_GROUP_STYLE = {
     display: "inline-flex",
     alignItems: "center",
-    gap: 4,
+    flexWrap: "wrap",
+    gap: 6,
     minWidth: 0
-  };
-  var ASSIGNEE_ICON_STYLE = {
-    display: "inline-flex",
-    alignItems: "center",
-    flex: "none",
-    color: COLORS.tertiary,
-    lineHeight: "18px"
-  };
-  var ASSIGNEE_NAME_STYLE = {
-    color: COLORS.secondary,
-    fontSize: 11,
-    lineHeight: "18px",
-    whiteSpace: "nowrap"
   };
   var ASSIGNEE_MORE_STYLE = {
     color: COLORS.tertiary,
@@ -31353,9 +31353,11 @@ ${MARKDOWN_SHEET}
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
+    boxSizing: "border-box",
+    height: 26,
     border: `1px solid ${COLORS.border}`,
     borderRadius: 6,
-    padding: "1px 6px",
+    padding: "0 6px",
     color: COLORS.secondary,
     background: COLORS.surfaceRaised,
     cursor: "pointer",
@@ -33684,6 +33686,9 @@ ${String(target.number)}`;
     const { shown, hidden } = pickRowLabels(extra, MAX_EXTRA_LABELS);
     const parent = ticket.parent;
     const parentDisplay = parent === void 0 ? void 0 : clipRef(parent);
+    const assigneesShown = props.rowFields.showAssignees && ticket.assignees.length > 0;
+    const authorShown = props.rowFields.showAuthor && ticket.author !== null;
+    const labeledRoles = assigneesShown && authorShown;
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { style: CARD_META_STYLE, children: [
       /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { style: STATUS_BADGES[ticket.status], children: [
         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { style: STATUS_DOT_STYLE }),
@@ -33705,8 +33710,8 @@ ${String(target.number)}`;
         "+",
         String(hidden)
       ] }) : null,
-      props.rowFields.showAssignees && ticket.assignees.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(AssigneeMeta, { assignees: ticket.assignees }) : null,
-      props.rowFields.showAuthor && ticket.author !== null ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(AuthorMeta, { author: ticket.author }) : null,
+      assigneesShown ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(AssigneeMeta, { assignees: ticket.assignees, showRole: labeledRoles }) : null,
+      authorShown && ticket.author !== null ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(AuthorMeta, { author: ticket.author, showRole: labeledRoles }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
         TimeMeta,
         {
@@ -33714,7 +33719,7 @@ ${String(target.number)}`;
           updatedAt: ticket.updatedAt,
           now: props.now,
           fields: props.rowFields,
-          authorShown: props.rowFields.showAuthor && ticket.author !== null
+          authorShown
         }
       )
     ] });
@@ -33722,7 +33727,7 @@ ${String(target.number)}`;
   function AssigneeMeta(props) {
     const t = useMessages();
     const separator = t("tickets.row.assigneesSeparator");
-    const all = props.assignees.join(separator);
+    const all = props.assignees.map((user) => authorName(user)).join(separator);
     const shown = props.assignees.slice(0, MAX_ROW_ASSIGNEES);
     const hidden = props.assignees.length - shown.length;
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
@@ -33734,8 +33739,11 @@ ${String(target.number)}`;
         title: t("tickets.row.assigneesLabel", { names: all }),
         style: ASSIGNEE_GROUP_STYLE,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { "aria-hidden": "true", style: ASSIGNEE_ICON_STYLE, children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(PersonIcon, {}) }),
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { "data-testid": "ticket-assignee", style: ASSIGNEE_NAME_STYLE, children: shown.join(separator) }),
+          props.showRole ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { "data-testid": "ticket-assignee-role", "aria-hidden": "true", style: PERSON_ROLE_STYLE, children: t("tickets.row.assignees") }) : null,
+          shown.map((user) => /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { style: PERSON_STYLE, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(UserAvatar, { user, role: "assignee", size: 16, testId: "ticket-assignee-avatar" }),
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { "data-testid": "ticket-assignee", title: authorTitle(user, t), style: PERSON_NAME_STYLE, children: authorName(user) })
+          ] }, user.login)),
           hidden > 0 ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
             "span",
             {
@@ -33758,8 +33766,11 @@ ${String(target.number)}`;
     const name = authorName(author);
     const full = authorTitle(author, t);
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { "data-testid": "ticket-author-group", style: AUTHOR_GROUP_STYLE, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(UserAvatar, { user: author, role: "creator", size: 16, testId: "ticket-avatar" }),
-      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { "data-testid": "ticket-author", title: full, style: AUTHOR_NAME_STYLE, children: name })
+      props.showRole ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { "data-testid": "ticket-author-role", "aria-hidden": "true", style: PERSON_ROLE_STYLE, children: t("tickets.row.author") }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { style: PERSON_STYLE, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(UserAvatar, { user: author, role: "creator", size: 16, testId: "ticket-avatar" }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { "data-testid": "ticket-author", title: full, style: PERSON_NAME_STYLE, children: name })
+      ] })
     ] });
   }
   function TimeMeta(props) {
@@ -33993,7 +34004,7 @@ ${String(target.number)}`;
     return { assignedToMe, createdByMe };
   }
   function assignedTo(ticket, target) {
-    return ticket.assignees.some((login) => login.toLowerCase() === target);
+    return ticket.assignees.some((user) => user.login.toLowerCase() === target);
   }
   function createdBy(ticket, target) {
     if (ticket.author === null) return false;
@@ -34051,10 +34062,10 @@ ${String(target.number)}`;
   var React31 = __toESM(require_react(), 1);
   var import_jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
   var DISPLAY_ITEMS = [
+    { field: "showAssignees", testId: "display-assignees", messageId: "tickets.row.assignees" },
     { field: "showAuthor", testId: "display-author", messageId: "tickets.row.author" },
     { field: "showCreatedAt", testId: "display-created", messageId: "tickets.row.createdAt" },
-    { field: "showUpdatedAt", testId: "display-updated", messageId: "tickets.row.updatedAt" },
-    { field: "showAssignees", testId: "display-assignees", messageId: "tickets.row.assignees" }
+    { field: "showUpdatedAt", testId: "display-updated", messageId: "tickets.row.updatedAt" }
   ];
   function RowDisplayControl(props) {
     const t = useMessages();
@@ -34479,11 +34490,8 @@ ${String(target.number)}`;
               filter: preference.filter,
               sortKey: preference.sortKey,
               direction: preference.direction,
-              rowFields: preference,
-              assigneesAvailable: snapshot !== null && snapshot.backend !== "markdown",
               onFilter: setFilter,
               onSort: toggleSort,
-              onToggleRowField: toggleRowField,
               onNewFeature: newFeature,
               onNewBug: newBug
             }
@@ -34520,6 +34528,7 @@ ${String(target.number)}`;
                 onLoadMore: loadMore,
                 onNewFeature: newFeature,
                 onNewBug: newBug,
+                onToggleRowField: toggleRowField,
                 onPick: props.onOpenTicket,
                 onSkillAction: actions.onSkillAction,
                 onToggleCollapse: toggleCollapse,
@@ -34565,6 +34574,14 @@ ${String(target.number)}`;
               compact: true,
               onNewFeature: props.onNewFeature,
               onNewBug: props.onNewBug
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+            RowDisplayControl,
+            {
+              fields: props.rowFields,
+              assigneesAvailable: props.snapshot.backend !== "markdown",
+              onToggleField: props.onToggleRowField
             }
           ),
           /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
@@ -34794,15 +34811,7 @@ ${String(target.number)}`;
             children: ascending ? "\u2191" : "\u2193"
           }
         )
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
-        RowDisplayControl,
-        {
-          fields: props.rowFields,
-          assigneesAvailable: props.assigneesAvailable,
-          onToggleField: props.onToggleRowField
-        }
-      )
+      ] })
     ] });
   }
   var FILTER_LABELS = {

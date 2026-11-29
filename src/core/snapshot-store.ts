@@ -31,7 +31,7 @@ import type {
 } from './ticket.ts'
 
 /** 本地快照库的格式版本。版本不符的条目一律按没有缓存处理。 */
-export const SNAPSHOT_STORE_VERSION = 4
+export const SNAPSHOT_STORE_VERSION = 5
 
 /** 缓存文件里存的后端类型。 */
 const BACKENDS: readonly BackendKind[] = ['github', 'gitlab', 'gitea', 'markdown']
@@ -484,7 +484,7 @@ function readTicket(value: unknown): Ticket | undefined {
   const author = readAuthor(value.author)
   if (author === undefined) return undefined
 
-  const assignees = readStringArray(value.assignees)
+  const assignees = readAuthorArray(value.assignees)
   if (assignees === undefined) return undefined
 
   const closedAt = value.closedAt
@@ -554,6 +554,18 @@ function readAuthor(value: unknown): TicketAuthor | null | undefined {
     displayName: displayName ?? null,
     avatarUrl: avatarUrl ?? null,
   }
+}
+
+/** 校验分配人数组；任一条目不是用户对象时整张票按损坏处理。 */
+function readAuthorArray(value: unknown): readonly TicketAuthor[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const authors: TicketAuthor[] = []
+  for (const item of value) {
+    const author = readAuthor(item)
+    if (author === null || author === undefined) return undefined
+    authors.push(author)
+  }
+  return authors
 }
 
 /** 校验工单状态。 */

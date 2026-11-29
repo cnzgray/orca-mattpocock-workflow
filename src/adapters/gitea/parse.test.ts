@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { GITEA_USER_OUTPUT, giteaIssue, includeHeaders } from './fixtures.ts'
+import { GITEA_USER_OUTPUT, giteaAuthor, giteaIssue, includeHeaders } from './fixtures.ts'
 import {
   parseApiResponse,
   parseCurrentLogin,
@@ -146,7 +146,7 @@ describe('Gitea 工单解析', () => {
 })
 
 describe('Gitea 人员信息解析', () => {
-  it('列表响应的 assignees[].login 变成登录名数组', () => {
+  it('列表响应的 assignees[] 变成结构化用户', () => {
     const parsed = parseIssuesPage(
       JSON.stringify([
         giteaIssue({
@@ -155,9 +155,13 @@ describe('Gitea 人员信息解析', () => {
           assignees: ['cnzgray', 'alice'],
         }),
       ]),
+      'https://gitea.example.com',
     )
 
-    expect(parsed[0]?.ticket.assignees).toEqual(['cnzgray', 'alice'])
+    expect(parsed[0]?.ticket.assignees).toEqual([
+      giteaAuthor('cnzgray'),
+      giteaAuthor('alice'),
+    ])
   })
 
   it('分配人字段缺失或条目形状不对时跳过，按空数组处理', () => {
@@ -169,10 +173,12 @@ describe('Gitea 人员信息解析', () => {
       },
     ])
 
-    const parsed = parseIssuesPage(output)
+    const parsed = parseIssuesPage(output, 'https://gitea.example.com')
 
     expect(parsed[0]?.ticket.assignees).toEqual([])
-    expect(parsed[1]?.ticket.assignees).toEqual(['carol'])
+    expect(parsed[1]?.ticket.assignees).toEqual([
+      { login: 'carol', displayName: null, avatarUrl: null },
+    ])
   })
 
   it('当前用户取 tea api /user 的 login', () => {

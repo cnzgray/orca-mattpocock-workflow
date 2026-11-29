@@ -185,7 +185,7 @@ function countPeople(tickets: readonly TicketSnapshot[], viewer: string | null):
 
 /** 分配人里任意一个登录名与当前用户相同；`target` 已转小写。 */
 function assignedTo(ticket: TicketSnapshot, target: string): boolean {
-  return ticket.assignees.some((login) => login.toLowerCase() === target)
+  return ticket.assignees.some((user) => user.login.toLowerCase() === target)
 }
 
 /** 创建人不为 null 且登录名与当前用户相同；后端匿名或没给创建人时不算。 */

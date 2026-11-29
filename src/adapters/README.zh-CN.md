@@ -32,11 +32,11 @@
   宿主用 `snapshot.loadMore` 按游标追加；GitLab、Gitea 与本地 Markdown 一次取全，没有 `nextCursor`。
   增量刷新保留已追加的窗口与游标（合并结果不裁剪）；Shift+点击刷新（全量）或「只加载了一部分却没有游标」的
   旧缓存才回到第一页。
-- 列表里的人员信息：每张票带分配人登录名（`assignees`），快照带当前登录用户（`viewer`）。
+- 列表里的人员信息：每张票带结构化的分配人（`assignees`），快照带当前登录用户（`viewer`）。
   GitHub 在同一次 GraphQL 查询里取 `viewer.login` 与 `assignees(first: 10)`；GitLab / Gitea 的
   列表响应自带分配人，另发一次 `glab api user` / `tea api /user` 查身份，与列表并行发出。
   身份查询失败只让 `viewer` 为 null，不影响列表；本地 Markdown 的 `viewer` 为 null、分配人为空数组。
-  分配人只存登录名，不读展示名与头像。
+  分配人保留登录名、展示名与头像地址。
 - 父子能力由每个后端显式声明：GitHub 从列表查询一并取 `parent`（同仓库存 `#编号`，跨仓库存
   `owner/name#编号`）；GitLab 在列表返回后按每批 100 个 iid 查工作项层级（issue / task 父级存
   `#iid`，epic 存 `&iid`，失败只降级能力、不影响列表）；本地 Markdown 解析同一 feature 内的
