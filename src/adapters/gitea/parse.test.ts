@@ -65,6 +65,7 @@ describe('Gitea 工单解析', () => {
           updatedAt: '2026-11-21T14:11:38Z',
           openBlockers: 0,
           blockedBy: [],
+          excerpt: '目标',
         },
         body: '# 目标\n',
       },

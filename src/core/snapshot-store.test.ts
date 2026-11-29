@@ -144,6 +144,18 @@ describe('本地快照库的票文件', () => {
     expect(parseSnapshotTicket(serializeSnapshotTicket(original))).toEqual(original)
   })
 
+  it('正文摘要与评论数随票保存', () => {
+    const original = ticket({ excerpt: '第一段…', commentCount: 0 })
+
+    expect(parseSnapshotTicket(serializeSnapshotTicket(original))).toEqual(original)
+  })
+
+  it('摘要字段损坏时只丢字段，不让整票作废', () => {
+    expect(
+      parseSnapshotTicket(JSON.stringify({ ...ticket(), excerpt: 42, commentCount: -1 })),
+    ).toEqual(ticket())
+  })
+
   it('工单字段不合法时整票作废', () => {
     expect(parseSnapshotTicket(JSON.stringify({ ref: '#1' }))).toBeUndefined()
   })

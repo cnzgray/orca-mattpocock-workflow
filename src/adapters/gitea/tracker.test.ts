@@ -124,6 +124,16 @@ describe('Gitea 工单后端', () => {
     ])
   })
 
+  it('列表快照带正文摘要与评论数', async () => {
+    const { tracker } = trackerWith()
+
+    const snapshot = await tracker.fetchSnapshot('/workspace')
+    const ticket = snapshot.tickets.find((entry) => entry.ref === '#16')
+
+    expect(ticket?.excerpt).toBe('目标 在 Gitea 仓库里读取工单。')
+    expect(ticket?.commentCount).toBe(4)
+  })
+
   it('列表快照带当前用户与分配人', async () => {
     const { tracker } = trackerWith()
 

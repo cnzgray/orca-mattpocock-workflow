@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
+import { EXCERPT_LIMIT } from '../core/excerpt.ts'
 import type {
   BlockerResolution,
   TicketAuthor,
@@ -216,6 +217,15 @@ function describeListContract(fixture: TrackerContractFixture): void {
       // 分配人是结构化用户：字段缺失按空数组，条目必须带非空登录名。
       expect(Array.isArray(ticket.assignees)).toBe(true)
       for (const assignee of ticket.assignees) expectUser(assignee)
+      // 悬停预览字段是可选增强：要么缺席，要么是合法值。
+      if (ticket.excerpt !== undefined) {
+        expect(ticket.excerpt.length).toBeGreaterThan(0)
+        expect([...ticket.excerpt].length).toBeLessThanOrEqual(EXCERPT_LIMIT)
+      }
+      if (ticket.commentCount !== undefined) {
+        expect(Number.isInteger(ticket.commentCount)).toBe(true)
+        expect(ticket.commentCount).toBeGreaterThanOrEqual(0)
+      }
     }
   })
 

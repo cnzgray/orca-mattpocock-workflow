@@ -133,6 +133,7 @@ describe('本地 Markdown 工单后端', () => {
       updatedAt: '2026-01-02T00:00:00.000Z',
       openBlockers: 0,
       blockedBy: [],
+      commentCount: 0,
     })
     expect(snapshot.tickets.map((ticket) => ticket.openBlockers)).toEqual([0, 0, 1, 0])
   })

@@ -66,6 +66,13 @@ export interface Ticket {
    */
   readonly parent?: string
   /**
+   * 正文纯文本摘要，最多 240 个字符；后端给不出正文时省略。
+   * 只用于列表悬停预览，详情仍读 `TicketDetail.body`。
+   */
+  readonly excerpt?: string
+  /** 评论总数；后端给不出时省略，0 表示确实没有评论。 */
+  readonly commentCount?: number
+  /**
    * 代码托管服务上的工单页面地址，由后端原样提供。
    * 本地 Markdown 与旧缓存没有这个字段；省略表示这张票没有可复制的远端链接。
    */

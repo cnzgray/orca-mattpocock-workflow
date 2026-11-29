@@ -204,6 +204,16 @@ describe('GitLab 工单后端', () => {
     ])
   })
 
+  it('列表快照带正文摘要与评论数', async () => {
+    const { tracker } = trackerWith()
+
+    const snapshot = await tracker.fetchSnapshot('/workspace')
+    const ticket = snapshot.tickets.find((entry) => entry.ref === '#16')
+
+    expect(ticket?.excerpt).toBe('目标 在 GitLab 仓库里读取工单。')
+    expect(ticket?.commentCount).toBe(2)
+  })
+
   it('列表快照带当前用户，身份查询走 glab api user', async () => {
     const { tracker, calls } = trackerWith()
 

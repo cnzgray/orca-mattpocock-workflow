@@ -46,8 +46,35 @@ describe('本地 Markdown 工单解析', () => {
         updatedAt: '2026-01-02T00:00:00.000Z',
         openBlockers: 0,
         blockedBy: [],
+        commentCount: 0,
       },
     ])
+  })
+
+  it('正文摘要跳过元信息行，评论数按 ## Comments 段计算', () => {
+    const [ticket] = parseMarkdownTickets([
+      file(
+        'login',
+        '03-session.md',
+        [
+          '# 会话过期处理',
+          '',
+          'Status: ready-for-agent',
+          'Parent: 01',
+          '',
+          '第一段正文。',
+          '',
+          '## Comments',
+          '',
+          '补充一。',
+          '',
+          '补充二。',
+        ].join('\n'),
+      ),
+    ])
+
+    expect(ticket?.excerpt).toBe('第一段正文。')
+    expect(ticket?.commentCount).toBe(2)
   })
 
   it('没有一级标题时退回去掉编号与扩展名的文件名', () => {

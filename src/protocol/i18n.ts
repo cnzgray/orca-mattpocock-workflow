@@ -140,7 +140,6 @@ const ZH_CN = {
   'tickets.sort.created': '创建',
   'tickets.sort.number': '编号',
   'tickets.sort.title': '标题',
-  'tickets.ageTitle': '创建：{created}；更新：{updated}',
   'tickets.row.trigger': '行内显示',
   'tickets.row.author': '创建人',
   'tickets.row.createdAt': '创建时间',
@@ -151,7 +150,16 @@ const ZH_CN = {
   'tickets.row.timeSeparator': ' · ',
   'tickets.row.assigneesLabel': '分配人：{names}',
   'tickets.row.assigneesSeparator': ', ',
-  'tickets.row.assigneesMoreTitle': '还有 {count} 个分配人：{names}',
+  'tickets.hover.labels': '标签',
+  'tickets.hover.created': '创建',
+  'tickets.hover.updated': '更新',
+  'tickets.hover.commentsLabel': '评论',
+  'tickets.hover.blockedLabel': '阻塞',
+  'tickets.hover.blocked': '{count} 个未关闭阻塞',
+  'tickets.hover.blockedRefs': '{count} 个未关闭阻塞：{refs}',
+  'tickets.hover.parentLabel': '父级',
+  'tickets.hover.parentOutside': '{parent}（不在列表）',
+  'tickets.hover.openHint': '点击打开详情',
   'tickets.refCopyLabel': '复制工单链接 {ref}',
   'tickets.refCopyHint': '复制工单链接：{url}',
   'tickets.refCopiedNotice': '已复制工单链接 {ref}。',
@@ -730,7 +738,6 @@ const EN = {
   'tickets.sort.created': 'Created',
   'tickets.sort.number': 'Number',
   'tickets.sort.title': 'Title',
-  'tickets.ageTitle': 'Created: {created}; updated: {updated}',
   'tickets.row.trigger': 'Row details',
   'tickets.row.author': 'Author',
   'tickets.row.createdAt': 'Created time',
@@ -741,7 +748,16 @@ const EN = {
   'tickets.row.timeSeparator': ' · ',
   'tickets.row.assigneesLabel': 'Assignees: {names}',
   'tickets.row.assigneesSeparator': ', ',
-  'tickets.row.assigneesMoreTitle': '{count} more assignees: {names}',
+  'tickets.hover.labels': 'Labels',
+  'tickets.hover.created': 'Created',
+  'tickets.hover.updated': 'Updated',
+  'tickets.hover.commentsLabel': 'Comments',
+  'tickets.hover.blockedLabel': 'Blocked',
+  'tickets.hover.blocked': '{count} open blockers',
+  'tickets.hover.blockedRefs': '{count} open blockers: {refs}',
+  'tickets.hover.parentLabel': 'Parent',
+  'tickets.hover.parentOutside': '{parent} (not in list)',
+  'tickets.hover.openHint': 'Click to open details',
   'tickets.refCopyLabel': 'Copy link to {ref}',
   'tickets.refCopyHint': 'Copy link: {url}',
   'tickets.refCopiedNotice': 'Copied ticket link {ref}.',
@@ -1227,11 +1243,12 @@ export interface MessageParams {
   'tickets.loadMoreRemaining': { readonly count: number }
   'tickets.people.viewer': { readonly login: string }
   'tickets.people.viewerHint': { readonly login: string }
-  'tickets.ageTitle': { readonly created: string; readonly updated: string }
   'tickets.row.created': { readonly age: string }
   'tickets.row.updated': { readonly age: string }
   'tickets.row.assigneesLabel': { readonly names: string }
-  'tickets.row.assigneesMoreTitle': { readonly count: number; readonly names: string }
+  'tickets.hover.blocked': { readonly count: number }
+  'tickets.hover.blockedRefs': { readonly count: number; readonly refs: string }
+  'tickets.hover.parentOutside': { readonly parent: string }
   'tickets.refCopyLabel': { readonly ref: string }
   'tickets.refCopyHint': { readonly url: string }
   'tickets.refCopiedNotice': { readonly ref: string }

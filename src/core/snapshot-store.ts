@@ -31,7 +31,7 @@ import type {
 } from './ticket.ts'
 
 /** 本地快照库的格式版本。版本不符的条目一律按没有缓存处理。 */
-export const SNAPSHOT_STORE_VERSION = 5
+export const SNAPSHOT_STORE_VERSION = 6
 
 /** 缓存文件里存的后端类型。 */
 const BACKENDS: readonly BackendKind[] = ['github', 'gitlab', 'gitea', 'markdown']
@@ -497,29 +497,17 @@ function readTicket(value: unknown): Ticket | undefined {
   const url = value.url
   if (url !== undefined && (typeof url !== 'string' || url.length === 0)) return undefined
 
-  const blockedBy = value.blockedBy
-  if (blockedBy !== undefined) {
-    const refs = readStringArray(blockedBy)
-    if (refs === undefined) return undefined
-    return {
-      ref,
-      number: number ?? null,
-      title,
-      state,
-      labels,
-      author,
-      assignees,
-      createdAt,
-      updatedAt,
-      openBlockers,
-      ...(closedAt === undefined ? {} : { closedAt }),
-      blockedBy: refs,
-      ...(parent === undefined ? {} : { parent }),
-      ...(url === undefined ? {} : { url }),
-    }
-  }
+  // 悬停预览字段是增强信息：损坏时只丢这个字段，不让整张票作废。
+  const excerpt =
+    typeof value.excerpt === 'string' && value.excerpt.length > 0 ? value.excerpt : undefined
+  const commentCount =
+    typeof value.commentCount === 'number' &&
+    Number.isInteger(value.commentCount) &&
+    value.commentCount >= 0
+      ? value.commentCount
+      : undefined
 
-  return {
+  const base: Ticket = {
     ref,
     number: number ?? null,
     title,
@@ -533,7 +521,16 @@ function readTicket(value: unknown): Ticket | undefined {
     ...(closedAt === undefined ? {} : { closedAt }),
     ...(parent === undefined ? {} : { parent }),
     ...(url === undefined ? {} : { url }),
+    ...(excerpt === undefined ? {} : { excerpt }),
+    ...(commentCount === undefined ? {} : { commentCount }),
   }
+
+  const blockedBy = value.blockedBy
+  if (blockedBy === undefined) return base
+
+  const refs = readStringArray(blockedBy)
+  if (refs === undefined) return undefined
+  return { ...base, blockedBy: refs }
 }
 
 /** 校验创建人；本地 Markdown 没有创建人，整体为 null。 */

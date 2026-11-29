@@ -41,6 +41,13 @@ They share repository detection, command execution and error mapping in `shared.
 | Gitea | Yes | comments API (stopped by `X-Total-Count`, deduped by comment id) | Yes | Yes | Yes (`--set-assignees`) | Yes | labels paging (50 per page) and assignees | `tea api --method DELETE`; `permissions.admin` |
 | Local Markdown | Yes (file body) | `## Comments` sections split by blank lines | No | No | No | No | No | No (never rewrites files the user wrote) |
 
+- List snapshots also carry the hover-preview fields: a plain-text excerpt (at most 240 characters)
+  and a comment count when the backend's list response provides them. GitHub asks for `bodyText`
+  and `comments { totalCount }` in the same GraphQL query; GitLab reads `description` and
+  `user_notes_count`; Gitea reads `body` and `comments`; local Markdown derives both from the file.
+  The full detail body is still fetched only when the detail opens, and malformed optional fields
+  are omitted rather than failing the list.
+
 - List pagination: GitHub fetches one page at a time (GraphQL `first` is capped at 100) and returns
   `nextCursor`; the host appends by cursor with `snapshot.loadMore`. GitLab, Gitea and local Markdown
   fetch everything at once and have no `nextCursor`. Incremental refreshes keep the appended window

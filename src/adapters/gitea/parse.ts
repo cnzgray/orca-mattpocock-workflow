@@ -5,6 +5,7 @@
  * 这里不发起任何请求，也不执行任何命令。
  */
 import { readAuthor, readAuthors, readLogin, type AuthorFields } from '../../core/author.ts'
+import { plainExcerpt } from '../../core/excerpt.ts'
 import { isRecord } from '../../core/json.ts'
 import { readOptionalString } from '../../core/ticket-detail.ts'
 import type { Ticket, TicketState } from '../../core/ticket.ts'
@@ -132,6 +133,8 @@ function parseIssue(value: unknown, index: number, avatarBaseUrl?: string): Pars
   const url = readOptionalString(value.html_url)
   const body = typeof value.body === 'string' ? value.body : ''
   const parent = readParent(body, number)
+  const excerpt = plainExcerpt(giteaExcerptBody(body))
+  const commentCount = readNonNegativeCount(value.comments)
 
   return {
     ticket: {
@@ -149,9 +152,24 @@ function parseIssue(value: unknown, index: number, avatarBaseUrl?: string): Pars
       ...(closedAt === undefined ? {} : { closedAt }),
       ...(url === null ? {} : { url }),
       ...(parent === undefined ? {} : { parent }),
+      ...(excerpt === undefined ? {} : { excerpt }),
+      ...(commentCount === undefined ? {} : { commentCount }),
     },
     body,
   }
+}
+
+/** 非负整数；缺失或形状不对时省略，不影响列表。 */
+function readNonNegativeCount(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) return undefined
+  return value
+}
+
+/** 摘要跳过正文开头的 `Part of` / `Blocked by` 元信息行。 */
+function giteaExcerptBody(body: string): string {
+  return body
+    .replace(/^\s*Part of #\d+\s*(?:\r?\n|$)/i, '')
+    .replace(/^\s*Blocked by:\s*[^\n]*(?:\r?\n|$)/i, '')
 }
 
 /**

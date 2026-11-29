@@ -282,6 +282,8 @@ export function ticketSnapshotsOf(
     ...(ticket.closedAt === undefined ? {} : { closedAt: ticket.closedAt }),
     ...(ticket.blockedBy === undefined ? {} : { blockedBy: ticket.blockedBy }),
     ...(ticket.parent === undefined ? {} : { parent: ticket.parent }),
+    ...(ticket.excerpt === undefined ? {} : { excerpt: ticket.excerpt }),
+    ...(ticket.commentCount === undefined ? {} : { commentCount: ticket.commentCount }),
     ...(ticket.url === undefined ? {} : { url: ticket.url }),
   }))
 }

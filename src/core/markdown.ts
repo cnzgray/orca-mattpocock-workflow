@@ -6,6 +6,7 @@
  * 这里只做纯解析：目录扫描、读文件和时间戳由 adapters 注入。
  */
 import type { Ticket, TicketState } from './ticket.ts'
+import { plainExcerpt } from './excerpt.ts'
 
 /** 一张已读入内存的本地工单文件。 */
 export interface MarkdownTicketFile {
@@ -49,6 +50,8 @@ export function parseMarkdownTickets(files: readonly MarkdownTicketFile[]): Tick
     const siblings = byFeature.get(file.feature)
     const blockers = blockersOf(file, siblings)
     const parent = parentOf(file, siblings)
+    const detail = parseMarkdownDetail(file.content, titleOf(file))
+    const excerpt = plainExcerpt(excerptBody(detail.body))
     return {
       ref: file.path,
       number: null,
@@ -61,7 +64,9 @@ export function parseMarkdownTickets(files: readonly MarkdownTicketFile[]): Tick
       updatedAt: file.updatedAt,
       openBlockers: blockers.openBlockers,
       blockedBy: blockers.blockedBy,
+      commentCount: detail.comments.length,
       ...(parent === undefined ? {} : { parent }),
+      ...(excerpt === undefined ? {} : { excerpt }),
     }
   })
 }
@@ -210,6 +215,31 @@ function parentLine(content: string): string | undefined {
 function preambleOf(content: string): string {
   const heading = /^##\s+Comments\b/im.exec(content)
   return heading === null ? content : content.slice(0, heading.index)
+}
+
+/**
+ * 摘要用的正文：跳过开头的工单元信息行（Status / Blocked by / Parent）与空行。
+ * 这些行已经变成状态、阻塞与父级字段，再进摘要只会挤掉真正的正文。
+ * @param body - 首个标题之后、`## Comments` 之前的原文。
+ * @returns 从第一段正文开始的内容。
+ */
+function excerptBody(body: string): string {
+  const lines = body.split('\n')
+  let index = 0
+  while (index < lines.length) {
+    const line = lines[index] ?? ''
+    if (
+      line.trim().length === 0 ||
+      STATUS.test(line) ||
+      BLOCKED_BY.test(line) ||
+      PARENT.test(line)
+    ) {
+      index += 1
+      continue
+    }
+    break
+  }
+  return lines.slice(index).join('\n')
 }
 
 function referencedNumbers(line: string): number[] {

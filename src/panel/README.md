@@ -88,6 +88,15 @@ The MattWorkflow panel in Orca's right sidebar (`ui: "html"`, a React app runnin
   opening the detail and briefly shows "Copied"; when the clipboard is unavailable the row explains
   why and offers a read-only address. Without a link the number stays plain text and clicking it
   still opens the detail; clicking the title always opens the detail.
+- `ticket-hover-card.tsx` / `hover-card-position.ts`: the list's hover preview. After a 350 ms
+  dwell it shows the metadata the row elides: a plain-text body excerpt, the comment count, all
+  labels, the author and every assignee with the login where a display name exists, absolute and
+  relative times, open blockers with their refs, and the parent with whether it is outside the
+  current list. The excerpt and count ride in the list snapshot; hovering sends no request. It is a
+  visual aid only: no focus stop, and it closes on Esc, list scroll, resize or a pointer press; the
+  detail view remains the complete, keyboard-reachable source of truth. Position is fixed and
+  portaled to the panel body so the scrolling list cannot clip it; it flips above the row when the
+  bottom is short and clamps to the panel edges.
 - `row-display-control.tsx`: the loaded row's "Row details" icon and its popover with four row-display
   toggles: assignees, author, created time and updated time. Author and created time are on by
   default; updated time and assignees are off. Assignees show their avatar and name (display name
