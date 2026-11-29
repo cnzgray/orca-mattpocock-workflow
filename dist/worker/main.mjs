@@ -71,7 +71,7 @@ function isRecord(value) {
 }
 
 // src/core/snapshot-store.ts
-var SNAPSHOT_STORE_VERSION = 5;
+var SNAPSHOT_STORE_VERSION = 6;
 var BACKENDS = ["github", "gitlab", "gitea", "markdown"];
 var HIERARCHIES = ["native", "convention", "none"];
 function serializeSnapshotStoreMeta(meta) {
@@ -349,28 +349,9 @@ function readTicket(value) {
   if (parent !== void 0 && (typeof parent !== "string" || parent.length === 0)) return void 0;
   const url = value.url;
   if (url !== void 0 && (typeof url !== "string" || url.length === 0)) return void 0;
-  const blockedBy = value.blockedBy;
-  if (blockedBy !== void 0) {
-    const refs = readStringArray(blockedBy);
-    if (refs === void 0) return void 0;
-    return {
-      ref,
-      number: number ?? null,
-      title,
-      state,
-      labels,
-      author,
-      assignees,
-      createdAt,
-      updatedAt,
-      openBlockers,
-      ...closedAt === void 0 ? {} : { closedAt },
-      blockedBy: refs,
-      ...parent === void 0 ? {} : { parent },
-      ...url === void 0 ? {} : { url }
-    };
-  }
-  return {
+  const excerpt = typeof value.excerpt === "string" && value.excerpt.length > 0 ? value.excerpt : void 0;
+  const commentCount = typeof value.commentCount === "number" && Number.isInteger(value.commentCount) && value.commentCount >= 0 ? value.commentCount : void 0;
+  const base = {
     ref,
     number: number ?? null,
     title,
@@ -383,8 +364,15 @@ function readTicket(value) {
     openBlockers,
     ...closedAt === void 0 ? {} : { closedAt },
     ...parent === void 0 ? {} : { parent },
-    ...url === void 0 ? {} : { url }
+    ...url === void 0 ? {} : { url },
+    ...excerpt === void 0 ? {} : { excerpt },
+    ...commentCount === void 0 ? {} : { commentCount }
   };
+  const blockedBy = value.blockedBy;
+  if (blockedBy === void 0) return base;
+  const refs = readStringArray(blockedBy);
+  if (refs === void 0) return void 0;
+  return { ...base, blockedBy: refs };
 }
 function readAuthor(value) {
   if (value === null || value === void 0) return null;
@@ -1162,6 +1150,17 @@ function readText(value) {
   return text.length === 0 ? null : text;
 }
 
+// src/core/excerpt.ts
+var EXCERPT_LIMIT = 240;
+function plainExcerpt(text, limit = EXCERPT_LIMIT) {
+  const max = Math.max(1, Math.trunc(limit));
+  const cleaned = text.replace(/\r\n?/g, "\n").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1").replace(/^\s{0,3}```.*$/gm, "").replace(/^\s{0,3}#{1,6}\s+/gm, "").replace(/^\s{0,3}>\s?/gm, "").replace(/^\s{0,3}(?:[-*+]|\d{1,9}[.)])\s+/gm, "").replace(/^\s*\[[ xX]\]\s*/gm, "").replace(/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/gm, "").replace(/`+/g, "").replace(/\s+/g, " ").trim();
+  if (cleaned.length === 0) return void 0;
+  const points = [...cleaned];
+  if (points.length <= max) return cleaned;
+  return `${points.slice(0, max - 1).join("")}\u2026`;
+}
+
 // src/core/ticket-detail.ts
 function diffSets(current, target) {
   const currentSet = new Set(current);
@@ -1291,6 +1290,8 @@ function parseIssue(value, index, avatarBaseUrl2) {
   const url = readOptionalString(value.html_url);
   const body = typeof value.body === "string" ? value.body : "";
   const parent = readParent(body, number);
+  const excerpt = plainExcerpt(giteaExcerptBody(body));
+  const commentCount = readNonNegativeCount(value.comments);
   return {
     ticket: {
       ref: `#${String(number)}`,
@@ -1306,10 +1307,19 @@ function parseIssue(value, index, avatarBaseUrl2) {
       blockedBy: [],
       ...closedAt === void 0 ? {} : { closedAt },
       ...url === null ? {} : { url },
-      ...parent === void 0 ? {} : { parent }
+      ...parent === void 0 ? {} : { parent },
+      ...excerpt === void 0 ? {} : { excerpt },
+      ...commentCount === void 0 ? {} : { commentCount }
     },
     body
   };
+}
+function readNonNegativeCount(value) {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) return void 0;
+  return value;
+}
+function giteaExcerptBody(body) {
+  return body.replace(/^\s*Part of #\d+\s*(?:\r?\n|$)/i, "").replace(/^\s*Blocked by:\s*[^\n]*(?:\r?\n|$)/i, "");
 }
 function readParent(body, number) {
   const first = body.split(/\r?\n/).find((line) => line.trim().length > 0);
@@ -1680,6 +1690,9 @@ function parseIssue2(value, index) {
   const state = readState3(value.state, iid);
   const closedAt = readClosedAt2(value.closed_at, iid);
   const url = readOptionalString(value.web_url);
+  const description = typeof value.description === "string" ? value.description : "";
+  const excerpt = plainExcerpt(stripLeadingBlockedBy(description));
+  const commentCount = readNonNegativeCount2(value.user_notes_count);
   return {
     ticket: {
       ref: `#${String(iid)}`,
@@ -1694,11 +1707,20 @@ function parseIssue2(value, index) {
       openBlockers: 0,
       blockedBy: [],
       ...closedAt === void 0 ? {} : { closedAt },
-      ...url === null ? {} : { url }
+      ...url === null ? {} : { url },
+      ...excerpt === void 0 ? {} : { excerpt },
+      ...commentCount === void 0 ? {} : { commentCount }
     },
-    description: typeof value.description === "string" ? value.description : "",
+    description,
     hasBlockingIssuesCount: Object.hasOwn(value, "blocking_issues_count")
   };
+}
+function readNonNegativeCount2(value) {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) return void 0;
+  return value;
+}
+function stripLeadingBlockedBy(text) {
+  return text.replace(/^\s*Blocked by:\s*[^\n]*(?:\r?\n|$)/i, "");
 }
 function readState3(value, iid) {
   if (value === "opened") return "open";
@@ -1860,6 +1882,8 @@ function parseMarkdownTickets(files) {
     const siblings = byFeature.get(file.feature);
     const blockers = blockersOf(file, siblings);
     const parent = parentOf(file, siblings);
+    const detail = parseMarkdownDetail(file.content, titleOf(file));
+    const excerpt = plainExcerpt(excerptBody(detail.body));
     return {
       ref: file.path,
       number: null,
@@ -1872,7 +1896,9 @@ function parseMarkdownTickets(files) {
       updatedAt: file.updatedAt,
       openBlockers: blockers.openBlockers,
       blockedBy: blockers.blockedBy,
-      ...parent === void 0 ? {} : { parent }
+      commentCount: detail.comments.length,
+      ...parent === void 0 ? {} : { parent },
+      ...excerpt === void 0 ? {} : { excerpt }
     };
   });
 }
@@ -1958,6 +1984,19 @@ function parentLine(content) {
 function preambleOf(content) {
   const heading = /^##\s+Comments\b/im.exec(content);
   return heading === null ? content : content.slice(0, heading.index);
+}
+function excerptBody(body) {
+  const lines = body.split("\n");
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index] ?? "";
+    if (line.trim().length === 0 || STATUS.test(line) || BLOCKED_BY.test(line) || PARENT.test(line)) {
+      index += 1;
+      continue;
+    }
+    break;
+  }
+  return lines.slice(index).join("\n");
 }
 function referencedNumbers(line) {
   const numbers = [];
@@ -3252,6 +3291,9 @@ function parseIssueNode(value, index, repository) {
   const closedAt = readClosedAt3(value.closedAt, number);
   const parent = readParent2(value.parent, repository);
   const url = readOptionalString(value.url);
+  const bodyText = typeof value.bodyText === "string" ? value.bodyText : void 0;
+  const excerpt = bodyText === void 0 ? void 0 : plainExcerpt(bodyText);
+  const commentCount = readCommentTotal(value.comments);
   return {
     ref: `#${String(number)}`,
     number,
@@ -3265,7 +3307,9 @@ function parseIssueNode(value, index, repository) {
     openBlockers: readOpenBlockers(value.issueDependenciesSummary),
     ...closedAt === void 0 ? {} : { closedAt },
     ...parent === void 0 ? {} : { parent },
-    ...url === null ? {} : { url }
+    ...url === null ? {} : { url },
+    ...excerpt === void 0 ? {} : { excerpt },
+    ...commentCount === void 0 ? {} : { commentCount }
   };
 }
 function readRepositoryName(repository) {
@@ -3330,6 +3374,12 @@ function readOpenBlockers(value) {
     throw invalid3("issueDependenciesSummary.blockedBy \u4E0D\u662F\u975E\u8D1F\u6570");
   }
   return blockedBy;
+}
+function readCommentTotal(value) {
+  if (!isRecord(value)) return void 0;
+  const total = value.totalCount;
+  if (typeof total !== "number" || !Number.isInteger(total) || total < 0) return void 0;
+  return total;
 }
 function readString4(value, field) {
   if (typeof value !== "string" || value.length === 0) {
@@ -3662,11 +3712,13 @@ var DEFAULT_LIMIT = 100;
 var ISSUE_NODES = `nodes {
         number
         title
+        bodyText
         state
         url
         createdAt
         updatedAt
         closedAt
+        comments { totalCount }
         labels(first: 50) { nodes { name } }
         author { ${GITHUB_USER_FIELDS} }
         assignees(first: 10) { nodes { ${GITHUB_USER_FIELDS} } }
@@ -7052,6 +7104,8 @@ function ticketSnapshotsOf(tickets) {
     ...ticket.closedAt === void 0 ? {} : { closedAt: ticket.closedAt },
     ...ticket.blockedBy === void 0 ? {} : { blockedBy: ticket.blockedBy },
     ...ticket.parent === void 0 ? {} : { parent: ticket.parent },
+    ...ticket.excerpt === void 0 ? {} : { excerpt: ticket.excerpt },
+    ...ticket.commentCount === void 0 ? {} : { commentCount: ticket.commentCount },
     ...ticket.url === void 0 ? {} : { url: ticket.url }
   }));
 }
@@ -8813,4 +8867,3 @@ export {
   activate as default,
   refreshWorkspace
 };
-//# sourceMappingURL=main.mjs.map
