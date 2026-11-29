@@ -69,6 +69,7 @@ export function gitlabIssue(overrides: {
   readonly closedAt?: string
   readonly author?: Record<string, unknown> | null
   readonly assignees?: readonly string[]
+  readonly userNotesCount?: number
 }): Record<string, unknown> {
   return {
     iid: overrides.iid,
@@ -76,6 +77,9 @@ export function gitlabIssue(overrides: {
     state: overrides.state ?? 'opened',
     labels: overrides.labels ?? [],
     description: overrides.description ?? '',
+    ...(overrides.userNotesCount === undefined
+      ? {}
+      : { user_notes_count: overrides.userNotesCount }),
     author:
       overrides.author === undefined
         ? {
@@ -109,6 +113,7 @@ export const GITLAB_ISSUES = [
     title: 'GitLab 工单后端',
     labels: ['enhancement', 'ready-for-agent'],
     description: '## 目标\n\n在 GitLab 仓库里读取工单。',
+    userNotesCount: 2,
     createdAt: '2026-11-12T14:14:07Z',
     updatedAt: '2026-11-20T09:15:00Z',
   }),

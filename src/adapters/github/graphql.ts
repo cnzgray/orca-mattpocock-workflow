@@ -3,6 +3,7 @@
  * 不在这里发起任何请求。
  */
 import { readAuthor, readAuthors, readLogin, type AuthorFields } from '../../core/author.ts'
+import { plainExcerpt } from '../../core/excerpt.ts'
 import { isRecord } from '../../core/json.ts'
 import {
   invalidDetail,
@@ -216,6 +217,9 @@ function parseIssueNode(value: unknown, index: number, repository: string | unde
   const closedAt = readClosedAt(value.closedAt, number)
   const parent = readParent(value.parent, repository)
   const url = readOptionalString(value.url)
+  const bodyText = typeof value.bodyText === 'string' ? value.bodyText : undefined
+  const excerpt = bodyText === undefined ? undefined : plainExcerpt(bodyText)
+  const commentCount = readCommentTotal(value.comments)
 
   return {
     ref: `#${String(number)}`,
@@ -231,6 +235,8 @@ function parseIssueNode(value: unknown, index: number, repository: string | unde
     ...(closedAt === undefined ? {} : { closedAt }),
     ...(parent === undefined ? {} : { parent }),
     ...(url === null ? {} : { url }),
+    ...(excerpt === undefined ? {} : { excerpt }),
+    ...(commentCount === undefined ? {} : { commentCount }),
   }
 }
 
@@ -330,6 +336,17 @@ function readOpenBlockers(value: unknown): number {
     throw invalid('issueDependenciesSummary.blockedBy 不是非负数')
   }
   return blockedBy
+}
+
+/**
+ * 评论总数：缺失或形状不对时省略。评论数是悬停预览的增强信息，
+ * 不值得为它让整页列表失败。
+ */
+function readCommentTotal(value: unknown): number | undefined {
+  if (!isRecord(value)) return undefined
+  const total = value.totalCount
+  if (typeof total !== 'number' || !Number.isInteger(total) || total < 0) return undefined
+  return total
 }
 
 function readString(value: unknown, field: string): string {

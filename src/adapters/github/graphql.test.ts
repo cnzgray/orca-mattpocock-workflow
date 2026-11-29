@@ -37,7 +37,17 @@ describe('GraphQL 工单解析', () => {
       createdAt: '2026-11-12T14:11:22Z',
       updatedAt: '2026-11-12T14:11:38Z',
       openBlockers: 0,
+      excerpt: '目标 在右侧栏显示任务面板。',
+      commentCount: 3,
     })
+  })
+
+  it('正文摘要或评论数缺失时省略字段', () => {
+    const parsed = parseIssueGraphql(GH_ISSUES_OUTPUT)
+    const missing = parsed.tickets.find((ticket) => ticket.number === 16)
+
+    expect(missing?.excerpt).toBeUndefined()
+    expect(missing?.commentCount).toBeUndefined()
   })
 
   it('列表解析工单链接，字段缺失时省略', () => {

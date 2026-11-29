@@ -6,15 +6,10 @@
 import * as React from 'react'
 
 import type { BackendKind } from '../protocol/backend.ts'
-import type { MessageId } from '../protocol/i18n.ts'
 import { TRIAGE_LABELS } from '../protocol/labels.ts'
-import type {
-  ErrorCode,
-  TicketAuthor,
-  TicketSnapshot,
-  TicketStatus,
-} from '../protocol/tracker.ts'
-import { authorName, authorTitle } from './author-text.ts'
+import type { ErrorCode, TicketAuthor, TicketSnapshot } from '../protocol/tracker.ts'
+import { authorName } from './author-text.ts'
+import type { HoverAnchor } from './hover-card-position.ts'
 import { useMessages } from './i18n.ts'
 import { formatRelativeTime } from './relative-time.ts'
 import { SkillActionBadge } from './skill-action-badge.tsx'
@@ -53,6 +48,8 @@ import {
 import { CopyFailure, type CopyState } from './ticket-detail-fields.tsx'
 import { useCopyLink } from './ticket-detail-hooks.ts'
 import { VISUALLY_HIDDEN_STYLE } from './ticket-detail-styles.ts'
+import { TicketHoverCard } from './ticket-hover-card.tsx'
+import { STATUS_LABEL_KEYS } from './ticket-visuals.tsx'
 import type { RowFields } from './view-preference.ts'
 import { UserAvatar } from './user-avatar.tsx'
 import type { TicketLayout, TicketTreeRow } from './ticket-tree.ts'
@@ -96,8 +93,27 @@ const REF_DISPLAY_LIMIT = 40
 /** 分类之外最多显示几个标签；超出的折成 `+N`，窄面板不被撑破。 */
 const MAX_EXTRA_LABELS = 3
 
-/** 行内最多显示几个分配人登录名；超出的折成 `+N`，完整名单在悬停说明里。 */
+/** 行内最多显示几个分配人登录名；超出的折成 `+N`，完整名单在悬停卡里。 */
 const MAX_ROW_ASSIGNEES = 2
+
+/** 悬停卡的展开延时：扫过列表时不闪，停留才展开。 */
+const HOVER_OPEN_DELAY_MS = 350
+
+/** 指针离开行或卡后的收尾宽限：允许指针从行移到卡上。 */
+const HOVER_CLOSE_DELAY_MS = 120
+
+/** 悬停卡当前锚定的行；`anchor` 是行内容区的视口矩形。 */
+interface HoverState {
+  readonly ref: string
+  readonly anchor: HoverAnchor
+}
+
+/** 清掉一个定时器；重复调用安全。 */
+function clearTimer(timer: { current: number | null }): void {
+  if (timer.current === null) return
+  window.clearTimeout(timer.current)
+  timer.current = null
+}
 
 /**
  * 渲染过滤、排序后的工单。
@@ -105,6 +121,108 @@ const MAX_ROW_ASSIGNEES = 2
  * @returns 卡片列表或空状态。
  */
 export function TicketList(props: TicketListProps): React.ReactElement {
+  const [hovered, setHovered] = React.useState<HoverState | null>(null)
+  const listRef = React.useRef<HTMLDivElement>(null)
+  const openTimer = React.useRef<number | null>(null)
+  const closeTimer = React.useRef<number | null>(null)
+  const hoveredRef = React.useRef<string | null>(null)
+
+  const closeHover = React.useCallback((): void => {
+    clearTimer(openTimer)
+    clearTimer(closeTimer)
+    hoveredRef.current = null
+    setHovered(null)
+  }, [])
+
+  const scheduleClose = React.useCallback((): void => {
+    clearTimer(closeTimer)
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null
+      hoveredRef.current = null
+      setHovered(null)
+    }, HOVER_CLOSE_DELAY_MS)
+  }, [])
+
+  const openHover = React.useCallback((ref: string, anchor: HoverAnchor): void => {
+    clearTimer(openTimer)
+    clearTimer(closeTimer)
+    // 换行时旧卡立刻让位；新卡仍要等满停留时间，扫过列表不会连环弹。
+    if (hoveredRef.current !== null && hoveredRef.current !== ref) {
+      hoveredRef.current = null
+      setHovered(null)
+    }
+    openTimer.current = window.setTimeout(() => {
+      openTimer.current = null
+      hoveredRef.current = ref
+      setHovered({ ref, anchor })
+    }, HOVER_OPEN_DELAY_MS)
+  }, [])
+
+  const leaveHover = React.useCallback(
+    (ref: string): void => {
+      clearTimer(openTimer)
+      if (hoveredRef.current === ref) scheduleClose()
+    },
+    [scheduleClose],
+  )
+
+  const enterCard = React.useCallback((): void => {
+    clearTimer(closeTimer)
+  }, [])
+
+  const leaveCard = React.useCallback((): void => {
+    scheduleClose()
+  }, [scheduleClose])
+
+  // 卸载时清掉两个定时器；卡片关闭后监听器随 effect 一起移除。
+  React.useEffect(
+    () => () => {
+      clearTimer(openTimer)
+      clearTimer(closeTimer)
+    },
+    [],
+  )
+
+  const hoverActive = hovered !== null
+  React.useEffect(() => {
+    if (!hoverActive) return undefined
+    const list = listRef.current
+    const onScroll = (): void => {
+      closeHover()
+    }
+    const onResize = (): void => {
+      closeHover()
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') closeHover()
+    }
+    const onPointerDown = (): void => {
+      closeHover()
+    }
+    const onBlur = (): void => {
+      closeHover()
+    }
+    list?.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onResize)
+    window.addEventListener('blur', onBlur)
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      list?.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('blur', onBlur)
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [hoverActive, closeHover])
+
+  // 快照刷新或筛选把这张票移出列表时，别留下指向不存在行的卡片。
+  React.useEffect(() => {
+    if (hovered === null) return
+    if (props.rows.some((row) => row.ticket.ref === hovered.ref)) return
+    closeHover()
+  }, [props.rows, hovered, closeHover])
+
   if (props.rows.length === 0) {
     return (
       <div data-testid="empty" style={EMPTY_STYLE}>
@@ -117,38 +235,57 @@ export function TicketList(props: TicketListProps): React.ReactElement {
   // 否则父子模式下每张卡片左侧都会白空一块。
   const hasCollapsible =
     props.layout === 'hierarchy' && props.rows.some((row) => row.hasChildren)
+  const activeRow =
+    hovered === null
+      ? undefined
+      : props.rows.find((row) => row.ticket.ref === hovered.ref)
 
   return (
-    <div role="list" data-testid="ticket-list" style={LIST_STYLE}>
-      {props.rows.map((row) => (
-        <TicketRow
-          key={row.ticket.ref}
-          row={row}
-          layout={props.layout}
-          // 顶层叶子不留槽位：左侧空白会被误认成子级缩进。
-          // 子级叶子仍留，和同层父票的标题左缘对齐。
-          reserveCollapseSlot={hasCollapsible && (row.hasChildren || row.depth > 0)}
-          copied={row.ticket.ref === props.copied && row.ticket.skillAction !== 'none'}
-          focused={row.ticket.ref === props.focused}
+    <>
+      <div ref={listRef} role="list" data-testid="ticket-list" style={LIST_STYLE}>
+        {props.rows.map((row) => (
+          <TicketRow
+            key={row.ticket.ref}
+            row={row}
+            layout={props.layout}
+            // 顶层叶子不留槽位：左侧空白会被误认成子级缩进。
+            // 子级叶子仍留，和同层父票的标题左缘对齐。
+            reserveCollapseSlot={hasCollapsible && (row.hasChildren || row.depth > 0)}
+            copied={row.ticket.ref === props.copied && row.ticket.skillAction !== 'none'}
+            focused={row.ticket.ref === props.focused}
+            now={props.now}
+            rowFields={props.rowFields}
+            backend={props.backend}
+            workspaceRoot={props.workspaceRoot}
+            client={props.client}
+            onOpenEnvCheck={props.onOpenEnvCheck}
+            onPick={props.onPick}
+            onSkillAction={props.onSkillAction}
+            onToggleCollapse={props.onToggleCollapse}
+            onHoverStart={openHover}
+            onHoverEnd={leaveHover}
+          />
+        ))}
+      </div>
+      {hovered === null || activeRow === undefined ? null : (
+        <TicketHoverCard
+          key={activeRow.ticket.ref}
+          ticket={activeRow.ticket}
+          rows={props.rows}
+          anchor={hovered.anchor}
           now={props.now}
-          rowFields={props.rowFields}
-          backend={props.backend}
-          workspaceRoot={props.workspaceRoot}
-          client={props.client}
-          onOpenEnvCheck={props.onOpenEnvCheck}
-          onPick={props.onPick}
-          onSkillAction={props.onSkillAction}
-          onToggleCollapse={props.onToggleCollapse}
+          onPointerEnter={enterCard}
+          onPointerLeave={leaveCard}
         />
-      ))}
-    </div>
+      )}
+    </>
   )
 }
 
 /** 每层缩进的像素数；固定且较小，窄侧栏优先。 */
 const INDENT_STEP = 12
 
-function TicketRow(props: {
+const TicketRow = React.memo(function TicketRow(props: {
   readonly row: TicketTreeRow
   readonly layout: TicketLayout
   /** 是否在左侧留折叠槽位；列表里没有父票时为 false。 */
@@ -166,6 +303,8 @@ function TicketRow(props: {
   readonly onPick: (ticket: TicketSnapshot) => void
   readonly onSkillAction: (ticket: TicketSnapshot) => void
   readonly onToggleCollapse: (ref: string) => void
+  readonly onHoverStart: (ref: string, anchor: HoverAnchor) => void
+  readonly onHoverEnd: (ref: string) => void
 }): React.ReactElement {
   const { ticket } = props.row
   const t = useMessages()
@@ -209,6 +348,8 @@ function TicketRow(props: {
               rowFields={props.rowFields}
               row={props.row}
               hierarchy={hierarchy}
+              onHoverStart={props.onHoverStart}
+              onHoverEnd={props.onHoverEnd}
               copy={link.copy}
               onCopy={link.onCopy}
               onOpen={() => {
@@ -225,6 +366,8 @@ function TicketRow(props: {
             rowFields={props.rowFields}
             row={props.row}
             hierarchy={hierarchy}
+            onHoverStart={props.onHoverStart}
+            onHoverEnd={props.onHoverEnd}
             copy={link.copy}
             onCopy={link.onCopy}
             onOpen={() => {
@@ -261,7 +404,7 @@ function TicketRow(props: {
       />
     </div>
   )
-}
+})
 
 /** 行内容：编号与标题共处一行内流，下面是元信息；点击冒泡到卡片打开详情。 */
 function RowContent(props: {
@@ -276,9 +419,31 @@ function RowContent(props: {
   readonly copy: CopyState
   readonly onCopy: () => void
   readonly onOpen: () => void
+  readonly onHoverStart: (ref: string, anchor: HoverAnchor) => void
+  readonly onHoverEnd: (ref: string) => void
 }): React.ReactElement {
   return (
-    <div style={CARD_STYLE}>
+    <div
+      data-testid="ticket-row-content"
+      style={CARD_STYLE}
+      onPointerEnter={(event) => {
+        // 触屏没有悬停语义：点按会先触发 pointerenter，不能把它当成停留。
+        if (event.pointerType === 'touch') return
+        // 触发区只有标题与元信息，定位却对齐整张行卡片，卡片左缘不会比行缩进。
+        const surface = event.currentTarget.closest('[data-hover="card"]')
+        const rect = (surface ?? event.currentTarget).getBoundingClientRect()
+        props.onHoverStart(props.ticket.ref, {
+          top: rect.top,
+          left: rect.left,
+          width: rect.width,
+          height: rect.height,
+        })
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'touch') return
+        props.onHoverEnd(props.ticket.ref)
+      }}
+    >
       <span style={CARD_TITLE_STYLE}>
         <TicketRef
           ticket={props.ticket}
@@ -501,7 +666,6 @@ function AssigneeMeta(props: {
       role="group"
       data-testid="ticket-assignees"
       aria-label={t('tickets.row.assigneesLabel', { names: all })}
-      title={t('tickets.row.assigneesLabel', { names: all })}
       style={ASSIGNEE_GROUP_STYLE}
     >
       {props.showRole ? (
@@ -512,17 +676,13 @@ function AssigneeMeta(props: {
       {shown.map((user) => (
         <span key={user.login} style={PERSON_STYLE}>
           <UserAvatar user={user} role="assignee" size={16} testId="ticket-assignee-avatar" />
-          <span data-testid="ticket-assignee" title={authorTitle(user, t)} style={PERSON_NAME_STYLE}>
+          <span data-testid="ticket-assignee" style={PERSON_NAME_STYLE}>
             {authorName(user)}
           </span>
         </span>
       ))}
       {hidden > 0 ? (
-        <span
-          data-testid="ticket-assignee-more"
-          title={t('tickets.row.assigneesMoreTitle', { count: hidden, names: all })}
-          style={ASSIGNEE_MORE_STYLE}
-        >
+        <span data-testid="ticket-assignee-more" style={ASSIGNEE_MORE_STYLE}>
           +{String(hidden)}
         </span>
       ) : null}
@@ -538,7 +698,6 @@ function AuthorMeta(props: {
   const t = useMessages()
   const { author } = props
   const name = authorName(author)
-  const full = authorTitle(author, t)
 
   return (
     <span data-testid="ticket-author-group" style={AUTHOR_GROUP_STYLE}>
@@ -549,7 +708,7 @@ function AuthorMeta(props: {
       ) : null}
       <span style={PERSON_STYLE}>
         <UserAvatar user={author} role="creator" size={16} testId="ticket-avatar" />
-        <span data-testid="ticket-author" title={full} style={PERSON_NAME_STYLE}>
+        <span data-testid="ticket-author" style={PERSON_NAME_STYLE}>
           {name}
         </span>
       </span>
@@ -588,24 +747,10 @@ function TimeMeta(props: {
   if (segments.length === 0) return null
 
   return (
-    <span
-      data-testid="ticket-age"
-      title={t('tickets.ageTitle', {
-        created: props.createdAt,
-        updated: props.updatedAt,
-      })}
-      style={ROW_AGE_STYLE}
-    >
+    <span data-testid="ticket-age" style={ROW_AGE_STYLE}>
       {segments.join(t('tickets.row.timeSeparator'))}
     </span>
   )
-}
-
-const STATUS_LABEL_KEYS: Readonly<Record<TicketStatus, MessageId>> = {
-  ready: 'status.ready',
-  blocked: 'status.blocked',
-  closed: 'status.closed',
-  open: 'status.open',
 }
 
 /**

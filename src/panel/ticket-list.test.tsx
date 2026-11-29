@@ -235,17 +235,12 @@ describe('行内显示字段', () => {
     expect(markup).not.toContain('ticket-assignees')
   })
 
-  it('打开更新时间时显示创建与更新两段，悬停给出绝对时刻', () => {
+  it('打开更新时间时显示创建与更新两段', () => {
     const markup = render([ticket('#1', undefined, { author: ALICE })], 'flat', new Set(), 'github', {
       showUpdatedAt: true,
     })
 
     expect(textOf(markup, 'ticket-age')).toBe('创建 31 天前 · 更新 30 天前')
-    expect(markup).toContain(
-      `title="${ZH['tickets.ageTitle']
-        .replace('{created}', '2026-05-01T00:00:00Z')
-        .replace('{updated}', '2026-05-02T00:00:00Z')}"`,
-    )
   })
 
   it('关闭创建人时时间仍在，并加「创建」前缀', () => {
@@ -299,7 +294,7 @@ describe('行内显示字段', () => {
     expect(markup).not.toContain('ticket-assignees')
   })
 
-  it('分配人超过两个时只显示前两个并追加 +N，悬停说明列出全部', () => {
+  it('分配人超过两个时只显示前两个并追加 +N', () => {
     const markup = render(
       [ticket('#1', undefined, { assignees: [person('alice'), person('bob'), person('carol')] })],
       'flat',
@@ -310,11 +305,6 @@ describe('行内显示字段', () => {
 
     expect(textsOf(markup, 'ticket-assignee')).toEqual(['alice', 'bob'])
     expect(textOf(markup, 'ticket-assignee-more')).toBe('+1')
-    expect(markup).toContain(
-      `title="${ZH['tickets.row.assigneesMoreTitle']
-        .replace('{count}', '1')
-        .replace('{names}', 'alice, bob, carol')}"`,
-    )
   })
 
   it('创建人与分配人同时显示时加角色词，只有一组时不加', () => {
@@ -341,7 +331,7 @@ describe('行内显示字段', () => {
     expect(assigneeOnly).not.toContain('ticket-assignee-role')
   })
 
-  it('分配人优先显示展示名，悬停给登录名', () => {
+  it('分配人优先显示展示名', () => {
     const markup = render(
       [
         ticket('#1', undefined, {
@@ -355,7 +345,6 @@ describe('行内显示字段', () => {
     )
 
     expect(textOf(markup, 'ticket-assignee')).toBe('Alice')
-    expect(markup).toContain('title="Alice（@alice）"')
   })
 
   it('更新时间无法解析时省略更新段，创建时间照常显示', () => {

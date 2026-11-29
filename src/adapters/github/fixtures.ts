@@ -26,6 +26,8 @@ const RECORDED_ISSUES = {
           {
             number: 15,
             title: '右侧栏任务面板 MVP',
+            bodyText: '## 目标\n\n在右侧栏显示任务面板。',
+            comments: { totalCount: 3 },
             state: 'OPEN',
             createdAt: '2026-11-12T14:11:22Z',
             updatedAt: '2026-11-12T14:11:38Z',

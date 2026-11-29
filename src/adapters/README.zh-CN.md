@@ -28,6 +28,12 @@
 | Gitea         | 是             | comments 接口（按 `X-Total-Count` 收口，按评论 id 跨页去重） | 是       | 是     | 是（`--set-assignees`）         | 是     | labels 分页（每页 50 条）与 assignees                      | `tea api --method DELETE`；`permissions.admin`                     |
 | 本地 Markdown | 是（文件正文） | `## Comments` 段按空行分段     | 否       | 否     | 否                              | 否     | 否                                                         | 否（不改用户手写的文件）                                           |
 
+- 列表快照还带悬停预览字段：纯文本摘要（最多 240 个字符）与评论数，前提是后端的列表响应里有。
+  GitHub 在同一次 GraphQL 查询里取 `bodyText` 与 `comments { totalCount }`；GitLab 读
+  `description` 与 `user_notes_count`；Gitea 读 `body` 与 `comments`；本地 Markdown 从文件正文与
+  `## Comments` 段推导。完整详情正文仍只在打开详情时读取；可选字段形状不对时省略该字段，
+  不让整页列表失败。
+
 - 列表分页：GitHub 一次取一页（GraphQL 的 `first` 上限 100），返回 `nextCursor`，
   宿主用 `snapshot.loadMore` 按游标追加；GitLab、Gitea 与本地 Markdown 一次取全，没有 `nextCursor`。
   增量刷新保留已追加的窗口与游标（合并结果不裁剪）；Shift+点击刷新（全量）或「只加载了一部分却没有游标」的

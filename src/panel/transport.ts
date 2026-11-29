@@ -493,6 +493,18 @@ function hasTicketFields(value: unknown): boolean {
   if (!('assignees' in value) || !Array.isArray(value.assignees)) return false
   // 链接是可选字段：旧 worker 不给也能用，但给了就必须是非空字符串。
   if ('url' in value && (typeof value.url !== 'string' || value.url.length === 0)) return false
+  // 悬停预览字段同样可选；给了就必须合法。
+  if ('excerpt' in value && (typeof value.excerpt !== 'string' || value.excerpt.length === 0)) {
+    return false
+  }
+  if (
+    'commentCount' in value &&
+    (typeof value.commentCount !== 'number' ||
+      !Number.isInteger(value.commentCount) ||
+      value.commentCount < 0)
+  ) {
+    return false
+  }
   return value.assignees.every(isTicketAuthor)
 }
 

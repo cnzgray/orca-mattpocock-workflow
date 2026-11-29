@@ -5,7 +5,17 @@
  */
 import type { CSSProperties } from 'react'
 
+import type { MessageId } from '../protocol/i18n.ts'
+import type { TicketStatus } from '../protocol/tracker.ts'
 import { COLORS } from './task-panel-styles.ts'
+
+/** 列表行与悬停卡共用的状态文案。 */
+export const STATUS_LABEL_KEYS: Readonly<Record<TicketStatus, MessageId>> = {
+  ready: 'status.ready',
+  blocked: 'status.blocked',
+  closed: 'status.closed',
+  open: 'status.open',
+}
 
 /**
  * 标签小块的着色：仓库颜色做 18% 浅底、50% 描边，文字按颜色亮度和宿主文字色混合；

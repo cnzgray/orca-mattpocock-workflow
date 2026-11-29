@@ -5,6 +5,7 @@
 import { readAuthor, readAuthors, readLogin, type AuthorFields } from '../../core/author.ts'
 import { isRecord } from '../../core/json.ts'
 import type { NativeBlockers } from '../../core/blocked-by.ts'
+import { plainExcerpt } from '../../core/excerpt.ts'
 import { readOptionalString } from '../../core/ticket-detail.ts'
 import type { Ticket, TicketState } from '../../core/ticket.ts'
 import { TrackerError } from '../../core/tracker-error.ts'
@@ -228,6 +229,9 @@ function parseIssue(value: unknown, index: number): ParsedIssue {
   const state = readState(value.state, iid)
   const closedAt = readClosedAt(value.closed_at, iid)
   const url = readOptionalString(value.web_url)
+  const description = typeof value.description === 'string' ? value.description : ''
+  const excerpt = plainExcerpt(stripLeadingBlockedBy(description))
+  const commentCount = readNonNegativeCount(value.user_notes_count)
 
   return {
     ticket: {
@@ -244,10 +248,23 @@ function parseIssue(value: unknown, index: number): ParsedIssue {
       blockedBy: [],
       ...(closedAt === undefined ? {} : { closedAt }),
       ...(url === null ? {} : { url }),
+      ...(excerpt === undefined ? {} : { excerpt }),
+      ...(commentCount === undefined ? {} : { commentCount }),
     },
-    description: typeof value.description === 'string' ? value.description : '',
+    description,
     hasBlockingIssuesCount: Object.hasOwn(value, 'blocking_issues_count'),
   }
+}
+
+/** 非负整数；缺失或形状不对时省略，不影响列表。 */
+function readNonNegativeCount(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) return undefined
+  return value
+}
+
+/** 摘要跳过正文开头的 `Blocked by` 元信息行；它已经变成阻塞字段。 */
+function stripLeadingBlockedBy(text: string): string {
+  return text.replace(/^\s*Blocked by:\s*[^\n]*(?:\r?\n|$)/i, '')
 }
 
 function readState(value: unknown, iid: number): TicketState {

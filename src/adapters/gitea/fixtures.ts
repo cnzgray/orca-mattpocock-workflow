@@ -109,6 +109,7 @@ export function giteaIssue(overrides: {
   readonly pullRequest?: boolean
   readonly user?: Record<string, unknown> | null
   readonly assignees?: readonly string[]
+  readonly comments?: number
 }): Record<string, unknown> {
   const issue: Record<string, unknown> = {
     id: overrides.number,
@@ -120,6 +121,7 @@ export function giteaIssue(overrides: {
       name,
       color: 'ededed',
     })),
+    ...(overrides.comments === undefined ? {} : { comments: overrides.comments }),
     user:
       overrides.user === undefined
         ? { login: 'cnzgray', full_name: 'Cnzgray', avatar_url: '/avatars/1' }
@@ -149,6 +151,7 @@ export const GITEA_ISSUES = [
     title: 'Gitea 工单后端',
     labels: ['enhancement', 'ready-for-agent'],
     body: 'Part of #15\n\n## 目标\n\n在 Gitea 仓库里读取工单。',
+    comments: 4,
     createdAt: '2026-11-12T14:14:07Z',
     updatedAt: '2026-11-20T09:15:00Z',
   }),

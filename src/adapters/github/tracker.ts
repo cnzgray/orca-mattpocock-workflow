@@ -42,11 +42,13 @@ const DEFAULT_LIMIT = 100
 const ISSUE_NODES = `nodes {
         number
         title
+        bodyText
         state
         url
         createdAt
         updatedAt
         closedAt
+        comments { totalCount }
         labels(first: 50) { nodes { name } }
         author { ${GITHUB_USER_FIELDS} }
         assignees(first: 10) { nodes { ${GITHUB_USER_FIELDS} } }
