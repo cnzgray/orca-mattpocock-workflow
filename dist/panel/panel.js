@@ -31302,6 +31302,12 @@ ${MARKDOWN_SHEET}
     "#953800",
     "#424a53"
   ];
+  var AUTHOR_GROUP_STYLE = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 8,
+    minWidth: 0
+  };
   var AUTHOR_NAME_STYLE = {
     maxWidth: "12ch",
     overflow: "hidden",
@@ -33751,7 +33757,7 @@ ${String(target.number)}`;
     const { author } = props;
     const name = authorName(author);
     const full = authorTitle(author, t);
-    return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("span", { "data-testid": "ticket-author-group", style: AUTHOR_GROUP_STYLE, children: [
       /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(UserAvatar, { user: author, role: "creator", size: 16, testId: "ticket-avatar" }),
       /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { "data-testid": "ticket-author", title: full, style: AUTHOR_NAME_STYLE, children: name })
     ] });
@@ -35486,3 +35492,4 @@ react/cjs/react-jsx-runtime.development.js:
    * LICENSE file in the root directory of this source tree.
    *)
 */
+//# sourceMappingURL=panel.js.map
