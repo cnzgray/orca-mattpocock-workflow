@@ -250,6 +250,29 @@ export const HEADER_CLOSE_STYLE: CSSProperties = {
   color: COLORS.error,
 }
 
+/**
+ * 头部的「建 worktree」：描边文字按钮。
+ * 与图标按钮、关闭/重开同处一行，高度统一 24px；文案按头部按钮用 12px。
+ */
+export const HEADER_WORKTREE_BUTTON_STYLE: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 4,
+  boxSizing: 'border-box',
+  height: 24,
+  borderWidth: 1,
+  borderStyle: 'solid',
+  borderColor: COLORS.border,
+  borderRadius: 6,
+  padding: '0 10px 0 8px',
+  color: COLORS.text,
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  fontSize: 12,
+  lineHeight: '20px',
+  whiteSpace: 'nowrap',
+}
+
 /** 头部的图标按钮（复制链接、更多）：24px 见方。 */
 export const HEADER_ICON_BUTTON_STYLE: CSSProperties = {
   display: 'inline-flex',

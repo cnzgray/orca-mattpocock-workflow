@@ -28414,7 +28414,7 @@ ${MARKDOWN_SHEET}
     ) });
   }
   function PlusIcon() {
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("svg", { width: "12", height: "12", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "M8 3v10M3 8h10", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round" }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("svg", { width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "M6 2.5v7M2.5 6h7", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) });
   }
   function CopyIcon() {
     return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
@@ -30707,6 +30707,24 @@ ${MARKDOWN_SHEET}
     ...HEADER_TEXT_BUTTON_STYLE,
     color: COLORS.error
   };
+  var HEADER_WORKTREE_BUTTON_STYLE = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    boxSizing: "border-box",
+    height: 24,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: COLORS.border,
+    borderRadius: 6,
+    padding: "0 10px 0 8px",
+    color: COLORS.text,
+    cursor: "pointer",
+    fontFamily: "inherit",
+    fontSize: 12,
+    lineHeight: "20px",
+    whiteSpace: "nowrap"
+  };
   var HEADER_ICON_BUTTON_STYLE = {
     display: "inline-flex",
     alignItems: "center",
@@ -32980,7 +32998,7 @@ ${String(target.number)}`;
           props.onClick();
         },
         style: {
-          ...props.compact === true ? COMPACT_BUTTON_STYLE : BUTTON_STYLE,
+          ...props.compact === true ? COMPACT_BUTTON_STYLE : HEADER_WORKTREE_BUTTON_STYLE,
           ...props.availability.enabled ? void 0 : DISABLED_LOOK_STYLE
         },
         children: [
@@ -35889,3 +35907,4 @@ react/cjs/react-jsx-runtime.development.js:
    * LICENSE file in the root directory of this source tree.
    *)
 */
+//# sourceMappingURL=panel.js.map

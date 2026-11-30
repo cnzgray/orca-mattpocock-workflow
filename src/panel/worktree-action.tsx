@@ -17,6 +17,7 @@ import { errorText, isEnvIssue } from './error-text.ts'
 import { useMessages, type Translate } from './i18n.ts'
 import { PlusIcon } from './icons.tsx'
 import type { PanelClient } from './transport.ts'
+import { HEADER_WORKTREE_BUTTON_STYLE } from './ticket-detail-styles.ts'
 import { BUTTON_STYLE, COLORS, SKILL_BADGE_BUTTON_STYLE } from './task-panel-styles.ts'
 import {
   blockedWorktreeReason,
@@ -163,7 +164,7 @@ export function WorktreeCreateButton(props: {
         props.onClick()
       }}
       style={{
-        ...(props.compact === true ? COMPACT_BUTTON_STYLE : BUTTON_STYLE),
+        ...(props.compact === true ? COMPACT_BUTTON_STYLE : HEADER_WORKTREE_BUTTON_STYLE),
         ...(props.availability.enabled ? undefined : DISABLED_LOOK_STYLE),
       }}
     >

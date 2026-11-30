@@ -61,11 +61,17 @@ export function RefreshIcon(): React.ReactElement {
   )
 }
 
-/** 新建按钮的加号。 */
+/**
+ * 新建按钮的加号。
+ *
+ * 画在 12 单位网格上、按 12px 渲染：16 网格缩到 12px 时 1.6 的描边只有 1.2px，
+ * 会被栅格化成 2px 竖笔 + 1px 横笔（竖粗横细，像文字加号）。12 网格的 1.5 描边
+ * 让两轴等宽、端点圆头，和同一行的线性图标同一套画法。改网格前先按 12px 复验。
+ */
 export function PlusIcon(): React.ReactElement {
   return (
-    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path d="M6 2.5v7M2.5 6h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   )
 }
