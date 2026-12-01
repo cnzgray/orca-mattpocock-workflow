@@ -28,7 +28,6 @@ describe('布局切换', () => {
   it('父子可用时显示来源说明，两个按钮都可操作', () => {
     const markup = render('github', 'native')
 
-    expect(markup).toContain('aria-label="布局"')
     expect(markup).toContain(`data-testid="layout-flat" aria-pressed="false"`)
     expect(markup).toContain(`data-testid="layout-hierarchy" aria-pressed="true"`)
     expect(markup).not.toContain('aria-disabled="true"')

@@ -211,13 +211,20 @@ describe('行内显示菜单', () => {
     expect(find('ticket-age')).toBeNull()
   })
 
-  it('行内显示入口在已加载行，与布局切换相邻', async () => {
+  it('行内显示入口与两个布局分段在同一个分组里', async () => {
     await mount(view())
 
-    const loadedRow = mustFind('loaded-total').parentElement
     const trigger = button('display-settings')
+    const group = trigger.closest('[role="group"]')
+    if (group === null) throw new Error('display settings is not inside a group')
+    expect(group.getAttribute('aria-label')).toBe(ZH['tickets.layoutGroup'])
+    // 三个分段同组、同序：显示配置在布局之前。
+    expect(
+      [...group.querySelectorAll('button')].map((item) => item.getAttribute('data-testid')),
+    ).toEqual(['display-settings', 'layout-flat', 'layout-hierarchy'])
 
-    expect(loadedRow?.contains(trigger)).toBe(true)
+    // 仍在「已加载」行里，不在工具栏。
+    expect(mustFind('loaded-total').parentElement?.contains(trigger)).toBe(true)
     expect(mustFind('sort-key').parentElement?.contains(trigger)).toBe(false)
   })
 
