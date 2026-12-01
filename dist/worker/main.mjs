@@ -8973,4 +8973,3 @@ export {
   activate as default,
   refreshWorkspace
 };
-//# sourceMappingURL=main.mjs.map
