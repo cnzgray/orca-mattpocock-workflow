@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { MESSAGES } from '../protocol/i18n.ts'
 import type { TicketAuthor, TicketSnapshot } from '../protocol/tracker.ts'
 import { TicketList } from './ticket-list.tsx'
+import { fakeInjection } from './injection-test-support.ts'
 import { buildTicketRows, type TicketLayout } from './ticket-tree.ts'
 import { createPanelClient } from './transport.ts'
 import { DEFAULT_ROW_FIELDS, type RowFields } from './view-preference.ts'
@@ -64,6 +65,8 @@ function render(
       layout={layout}
       emptyText={ZH['tickets.emptyRepo']}
       copied={null}
+      injection={fakeInjection()}
+      onManualSkill={() => undefined}
       now={NOW}
       backend={backend}
       workspaceRoot="/workspace"

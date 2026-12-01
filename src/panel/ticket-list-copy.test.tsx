@@ -21,6 +21,7 @@ import {
 } from './dom-test-support.ts'
 import { makeTicket } from './ticket-detail-test-support.ts'
 import { TicketList } from './ticket-list.tsx'
+import { fakeInjection } from './injection-test-support.ts'
 import { buildTicketRows } from './ticket-tree.ts'
 import { createPanelClient } from './transport.ts'
 import { DEFAULT_ROW_FIELDS } from './view-preference.ts'
@@ -48,6 +49,8 @@ function list(
       layout="flat"
       emptyText={ZH['tickets.emptyRepo']}
       copied={null}
+      injection={fakeInjection()}
+      onManualSkill={() => undefined}
       now={NOW}
       rowFields={DEFAULT_ROW_FIELDS}
       backend="github"

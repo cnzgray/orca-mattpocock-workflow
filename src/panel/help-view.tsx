@@ -9,6 +9,7 @@ import * as React from 'react'
 
 import { FLOW_COMMANDS, FLOW_DIAGRAMS, type FlowDiagram, type FlowNode } from '../protocol/flow.ts'
 import { useMessages, type Translate } from './i18n.ts'
+import { ManualSkillsHelp } from './manual-skills.tsx'
 import {
   BUTTON_STYLE,
   CHIP_ACTIVE_STYLE,
@@ -82,6 +83,9 @@ interface DiagramLayout {
 /** 流程图在宽面板里的最大显示宽度：约为设计尺寸的 1.2 倍，字号不再跟着面板放大。 */
 const DIAGRAM_MAX_WIDTH = 360
 
+/** 流程图的容器 id：页签与内容区通过它关联。 */
+const FLOW_PANEL_ID = 'flow-diagrams'
+
 /**
  * 流程帮助视图根组件。
  * @param props - 返回入口。
@@ -136,8 +140,8 @@ export function HelpView(props: HelpViewProps): React.ReactElement {
         />
         {active === undefined ? null : (
           <div
-            id="flow-diagrams"
-            data-testid="flow-diagrams"
+            id={FLOW_PANEL_ID}
+            data-testid={FLOW_PANEL_ID}
             role="tabpanel"
             aria-labelledby={`flow-tab-${active.id}`}
             style={{
@@ -153,12 +157,13 @@ export function HelpView(props: HelpViewProps): React.ReactElement {
             <Legend />
           </div>
         )}
+        <ManualSkillsHelp />
       </div>
     </div>
   )
 }
 
-/** 场景页签：每个场景一张图，一次只看一张。 */
+/** 场景与技能页签：每个场景一张图，最后是技能清单，一次只看一个。 */
 function ScenarioTabs(props: {
   readonly activeId: string | undefined
   readonly onSelect: (id: string) => void
@@ -180,7 +185,7 @@ function ScenarioTabs(props: {
             id={`flow-tab-${diagram.id}`}
             data-testid={`flow-tab-${diagram.id}`}
             aria-selected={selected}
-            aria-controls="flow-diagrams"
+            aria-controls={FLOW_PANEL_ID}
             data-hover="soft"
             onClick={() => {
               props.onSelect(diagram.id)

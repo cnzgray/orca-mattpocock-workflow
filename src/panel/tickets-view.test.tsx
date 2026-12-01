@@ -20,6 +20,7 @@ import {
   teardownDom,
 } from './dom-test-support.ts'
 import { makeSnapshot, makeTicket } from './ticket-detail-test-support.ts'
+import { fakeInjection } from './injection-test-support.ts'
 import { createPanelClient } from './transport.ts'
 
 const ZH = MESSAGES['zh-CN']
@@ -141,6 +142,7 @@ function view(
         canCopy: true,
         copy: () => Promise.resolve({ outcome: 'copied', reason: null }),
       }}
+      injection={fakeInjection()}
       now={() => NOW}
       request={request}
       onOpenEnvCheck={() => undefined}

@@ -8,6 +8,13 @@
  */
 import type { EnvCheckReport } from '../protocol/env-check.ts'
 import {
+  INJECTION_APPLY_METHOD,
+  INJECTION_CAPABILITIES_METHOD,
+  type InjectPromptParams,
+  type InjectPromptResult,
+  type InjectionCapabilities,
+} from '../protocol/injection.ts'
+import {
   SKILL_COMMAND_METHOD,
   SKILL_COMMAND_SOURCES,
   SKILL_COMMAND_STYLES,
@@ -133,6 +140,10 @@ export interface PanelClient {
    * 复制出去的命令要和用户当前客户端一致（`/技能名`、`/skill:技能名` 或 `$技能名`）。
    */
   skillCommand(): Promise<RpcResult<SkillCommandResolution>>
+  /** 读取当前工作区可用的提示词注入能力。 */
+  injectionCapabilities(): Promise<RpcResult<InjectionCapabilities>>
+  /** 按目标把提示词交给 worker：填入当前会话或开新会话。 */
+  injectPrompt(params: InjectPromptParams): Promise<RpcResult<InjectPromptResult>>
 }
 
 /** worker 当前认领的工作区；认领不到时带上候选。 */
@@ -245,6 +256,10 @@ export function createPanelClient(request: RequestLike = defaultRequest): PanelC
       return call(request, AVATAR_READ_METHOD, params, isAvatarReadResult)
     },
     skillCommand: () => call(request, SKILL_COMMAND_METHOD, {}, isSkillCommandResolutionResult),
+    injectionCapabilities: () =>
+      call(request, INJECTION_CAPABILITIES_METHOD, {}, isInjectionCapabilitiesResult),
+    injectPrompt: (params) =>
+      call(request, INJECTION_APPLY_METHOD, params, isInjectPromptResult),
   }
 }
 
@@ -323,6 +338,29 @@ function isRpcResult<T>(
 
 function isSnapshotResult(value: unknown): value is RpcResult<WorkspaceSnapshot> {
   return isRpcResult(value, isWorkspaceSnapshot)
+}
+
+function isInjectionCapabilitiesResult(
+  value: unknown,
+): value is RpcResult<InjectionCapabilities> {
+  return isRpcResult(value, (payload): payload is InjectionCapabilities => {
+    if (typeof payload !== 'object' || payload === null) return false
+    return (
+      'canInjectCurrent' in payload &&
+      typeof payload.canInjectCurrent === 'boolean' &&
+      'canStartNewSession' in payload &&
+      typeof payload.canStartNewSession === 'boolean'
+    )
+  })
+}
+
+function isInjectPromptResult(value: unknown): value is RpcResult<InjectPromptResult> {
+  return isRpcResult(value, (payload): payload is InjectPromptResult => {
+    if (typeof payload !== 'object' || payload === null) return false
+    if (!('outcome' in payload)) return false
+    const outcome = payload.outcome
+    return outcome === 'filled' || outcome === 'unavailable' || outcome === 'requested'
+  })
 }
 
 /**

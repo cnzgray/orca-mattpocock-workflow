@@ -157,6 +157,9 @@ export const PANEL_SKILLS = {
   implement: 'implement',
   codeReview: 'code-review',
   pr: 'pr',
+  research: 'research',
+  codebaseDesign: 'codebase-design',
+  prototype: 'prototype',
 } as const
 
 /** 面板用到的技能名之一。提示词模板用它，写错技能名会在类型检查时失败。 */

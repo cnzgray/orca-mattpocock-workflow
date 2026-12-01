@@ -20,6 +20,7 @@ import { HierarchyNotice } from './hierarchy-notice.tsx'
 import { useMessages } from './i18n.ts'
 import { FolderIcon, PeopleIcon, PlusIcon, RefreshIcon } from './icons.tsx'
 import type { PromptCopy } from './injection.ts'
+import type { PromptInjection } from './prompt-injection.ts'
 import { LayoutToggle } from './layout-toggle.tsx'
 import { newBugPrompt, newFeaturePrompt } from './prompts.ts'
 import { PromptCopyArea } from './prompt-copy.tsx'
@@ -27,7 +28,7 @@ import { formatRelativeTime } from './relative-time.ts'
 import type { PanelClient } from './transport.ts'
 import { useNow } from './snapshot-age.ts'
 import { snapshotRefreshNotice, type SnapshotRequestState } from './snapshot-request.ts'
-import { useTicketActions } from './ticket-actions.ts'
+import { useTicketActions, type TicketActionsState } from './ticket-actions.ts'
 import { TicketList } from './ticket-list.tsx'
 import {
   buildTicketRows,
@@ -109,12 +110,22 @@ const LOAD_MORE_ROW_STYLE: React.CSSProperties = {
   flex: 'none',
 }
 
+/** 列表里的一次性提示：注入结果只占一行，不把列表推走。 */
+const INJECT_NOTICE_STYLE: React.CSSProperties = {
+  padding: '4px 12px 8px',
+  color: COLORS.secondary,
+  fontSize: 12,
+  lineHeight: 1.5,
+}
+
 /** 工单列表视图依赖。 */
 export interface TicketsViewProps {
   readonly client: PanelClient
   readonly workspaceRoot: string | undefined
   /** 面板的提示词复制端口。 */
   readonly copy: PromptCopy
+  /** 面板的提示词注入端口；手动技能菜单用它。 */
+  readonly injection: PromptInjection
   readonly now?: (() => number) | undefined
   /** 面板层取到的快照：切视图、进详情都不重新拉，回到列表时筛选与数据原样保留。 */
   readonly request: SnapshotRequestState
@@ -137,7 +148,7 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
   const { preference, setFilter, toggleSort, togglePerson, clearPeople, setLayout, toggleRowField } =
     useViewPreference(props.workspaceRoot, snapshot)
   const nowValue = useNow(clock)
-  const actions = useTicketActions(props.workspaceRoot, props.copy, props.client)
+  const actions = useTicketActions(props.workspaceRoot, props.copy, props.client, props.injection)
 
   const tickets = snapshot?.tickets ?? []
   const chipCounts = countByFilter(countTickets(tickets))
@@ -242,6 +253,8 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
             ticketCount={tickets.length}
             appending={appending}
             copied={actions.copied}
+            injection={props.injection}
+            onManualSkill={actions.onManualSkill}
             focused={focused}
             now={nowValue}
             rowFields={preference}
@@ -264,6 +277,11 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
         </div>
       ) : null}
       <PromptCopyArea state={actions.copyState} onDismiss={actions.dismiss} />
+      {actions.notice === null ? null : (
+        <div role="status" data-testid="inject-notice" style={INJECT_NOTICE_STYLE}>
+          {actions.notice}
+        </div>
+      )}
     </div>
   )
 }
@@ -315,6 +333,8 @@ function TicketRows(props: {
   readonly ticketCount: number
   readonly appending: boolean
   readonly copied: string | null
+  readonly injection: PromptInjection
+  readonly onManualSkill: TicketActionsState['onManualSkill']
   readonly focused: string | null
   readonly now: number
   readonly rowFields: RowFields
@@ -366,6 +386,8 @@ function TicketRows(props: {
           props.ticketCount === 0 ? t('tickets.emptyRepo') : t('tickets.emptyFiltered')
         }
         copied={props.copied}
+        injection={props.injection}
+        onManualSkill={props.onManualSkill}
         focused={props.focused}
         now={props.now}
         rowFields={props.rowFields}

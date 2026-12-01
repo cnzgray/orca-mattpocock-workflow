@@ -34,6 +34,7 @@ import {
   VIEW_TABS_STYLE,
 } from './task-panel-styles.ts'
 import { TicketDetailView } from './ticket-detail-view.tsx'
+import { usePromptInjection, type PromptInjection } from './prompt-injection.ts'
 import { findSnapshotTicket } from './ticket-ref.ts'
 import { TicketsView } from './tickets-view.tsx'
 
@@ -71,6 +72,12 @@ export function TaskPanel(props: TaskPanelProps): React.ReactElement {
   const clientCapabilities = props.clientCapabilities ?? NO_CAPABILITIES
   // 快照在面板层只取一份：切视图、进详情都不重新拉，阻塞项的标题与状态跟着它更新。
   const request = useSnapshotRequest(props.client, props.workspaceRoot, props.refreshToken ?? 0)
+  // 注入端口在面板层建一次：列表行与详情头部共用同一份能力与反馈。
+  const injection = usePromptInjection(
+    props.client,
+    props.workspaceRoot,
+    props.refreshToken ?? 0,
+  )
 
   // 详情只在它所属的工作区里有效；切换工作区后立即回到新仓库的列表。
   const open = navigation.open
@@ -102,6 +109,7 @@ export function TaskPanel(props: TaskPanelProps): React.ReactElement {
       <PanelContent
         panel={props}
         request={request}
+        injection={injection}
         view={view}
         open={open}
         backRef={navigation.backRef}
@@ -143,6 +151,7 @@ export function TaskPanel(props: TaskPanelProps): React.ReactElement {
 function PanelContent(props: {
   readonly panel: TaskPanelProps
   readonly request: SnapshotRequestState
+  readonly injection: PromptInjection
   readonly view: View
   readonly open: DetailTargetState | null
   /** 详情返回栈顶的引用；栈空时为 null。 */
@@ -167,6 +176,7 @@ function PanelContent(props: {
         request={props.request}
         workspaceRoot={panel.workspaceRoot}
         copy={panel.copy}
+        injection={props.injection}
         now={panel.now}
         open={props.open}
         backRef={props.backRef}
@@ -244,6 +254,8 @@ function TicketsPane(props: {
   readonly workspaceRoot: string | undefined
   /** 面板的提示词复制端口。 */
   readonly copy: PromptCopy
+  /** 面板的提示词注入端口。 */
+  readonly injection: PromptInjection
   readonly now: (() => number) | undefined
   readonly open: DetailTargetState | null
   /** 详情返回栈顶的引用；栈空时为 null。 */
@@ -269,6 +281,7 @@ function TicketsPane(props: {
         target={{ ...open.target, ticket: current }}
         snapshotTickets={snapshot?.tickets ?? []}
         copy={props.copy}
+        injection={props.injection}
         backRef={props.backRef}
         onBack={props.onBackDetail}
         onOpenBlocker={props.onOpenBlocker}
@@ -285,6 +298,7 @@ function TicketsPane(props: {
       request={props.request}
       workspaceRoot={props.workspaceRoot}
       copy={props.copy}
+      injection={props.injection}
       now={props.now}
       focusRef={props.focusTicket}
       onFocusHandled={props.onFocusHandled}

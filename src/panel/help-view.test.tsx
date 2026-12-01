@@ -3,11 +3,18 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { FLOW_COMMANDS, FLOW_DIAGRAMS, type FlowCommandId } from '../protocol/flow.ts'
+import { MANUAL_SKILL_IDS, MANUAL_SKILLS } from '../protocol/flow.ts'
 import { MESSAGES } from '../protocol/i18n.ts'
 import { HelpView } from './help-view.tsx'
 
 /** 默认 context 是中文，测试按中文目录断言。 */
 const ZH = MESSAGES['zh-CN']
+
+const MANUAL_HINT_KEYS = {
+  research: 'manualSkill.research',
+  codebaseDesign: 'manualSkill.codebaseDesign',
+  prototype: 'manualSkill.prototype',
+} as const
 
 /** 把目录文案嵌进正则，避免中文标点被当成元字符。 */
 function escapeRegExp(value: string): string {
@@ -100,5 +107,19 @@ describe('流程帮助', () => {
     )
 
     expect([...shown].sort()).toEqual(Object.keys(FLOW_COMMANDS).sort())
+  })
+
+  it('流程图下方列出手动技能目录与场景说明', () => {
+    const markup = render()
+
+    expect(markup).toContain('data-testid="manual-skills-help"')
+    expect(markup).toContain(ZH['manualSkill.title'])
+    expect(markup).toContain(ZH['manualSkill.help.intro'])
+
+    for (const id of MANUAL_SKILL_IDS) {
+      expect(markup).toContain(`data-manual-skill="${MANUAL_SKILLS[id].name}"`)
+      expect(markup).toContain(`/${MANUAL_SKILLS[id].name}`)
+      expect(markup).toContain(ZH[MANUAL_HINT_KEYS[id]])
+    }
   })
 })

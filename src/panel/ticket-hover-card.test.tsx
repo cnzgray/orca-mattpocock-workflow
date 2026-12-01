@@ -8,6 +8,7 @@ import type { TicketAuthor, TicketSnapshot } from '../protocol/tracker.ts'
 import { keyDown, pointerDown, render, settle, setupDom, teardownDom } from './dom-test-support.ts'
 import { buildTicketRows } from './ticket-tree.ts'
 import { TicketList } from './ticket-list.tsx'
+import { fakeInjection } from './injection-test-support.ts'
 import { createPanelClient } from './transport.ts'
 import { DEFAULT_ROW_FIELDS } from './view-preference.ts'
 
@@ -50,6 +51,8 @@ function makeList(
       layout="flat"
       emptyText={ZH['tickets.emptyRepo']}
       copied={null}
+      injection={fakeInjection()}
+      onManualSkill={() => undefined}
       now={NOW}
       backend="github"
       workspaceRoot="/workspace"

@@ -15,6 +15,7 @@ import {
 } from './dom-test-support.ts'
 import { clearDetailCache } from './detail-cache.ts'
 import type { PromptCopy } from './injection.ts'
+import { fakeInjection } from './injection-test-support.ts'
 import type { TicketDetailViewProps } from './ticket-detail-view.tsx'
 import { TicketDetailView } from './ticket-detail-view.tsx'
 import { makeDetail, makeSnapshot, makeTicket, ok } from './ticket-detail-test-support.ts'
@@ -46,6 +47,7 @@ function view(overrides: Partial<TicketDetailViewProps> = {}): ReactElement {
       target={{ ref: '#18', number: 18, ticket: makeTicket() }}
       snapshotTickets={[makeTicket()]}
       copy={COPY}
+      injection={fakeInjection()}
       backRef={null}
       onBack={() => undefined}
       onOpenBlocker={() => undefined}

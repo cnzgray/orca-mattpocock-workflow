@@ -2,6 +2,7 @@
 import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { MANUAL_SKILL_IDS, MANUAL_SKILLS } from '../protocol/flow.ts'
 import { MESSAGES } from '../protocol/i18n.ts'
 import type { RpcResult, TicketDetail } from '../protocol/tracker.ts'
 import {
@@ -16,6 +17,7 @@ import {
 } from './dom-test-support.ts'
 import { clearDetailCache } from './detail-cache.ts'
 import type { PromptCopy } from './injection.ts'
+import { fakeInjection } from './injection-test-support.ts'
 import { TicketDetailView, type TicketDetailViewProps } from './ticket-detail-view.tsx'
 import {
   deferred,
@@ -40,6 +42,7 @@ interface DetailClientOptions {
   readonly getOptions?: PanelClient['getOptions']
   readonly updateTicket?: PanelClient['updateTicket']
   readonly deleteTicket?: PanelClient['deleteTicket']
+  readonly skillCommand?: PanelClient['skillCommand']
 }
 
 /** 只实现详情视图会走到的入口；其余方法不会被调用。 */
@@ -50,6 +53,9 @@ function clientWith(options: DetailClientOptions = {}): PanelClient {
     getOptions: options.getOptions ?? (async () => ok({ labels: [], assignees: [] })),
     updateTicket: options.updateTicket ?? (async () => ok({ applied: true })),
     deleteTicket: options.deleteTicket ?? (async () => ok({ deleted: true })),
+    skillCommand:
+      options.skillCommand ??
+      (async () => ok({ style: 'claude' as const, source: 'default' as const })),
   } as unknown as PanelClient
 }
 
@@ -65,6 +71,7 @@ function view(
       target={{ ref: ticket.ref, number: ticket.number, ticket }}
       snapshotTickets={[ticket]}
       copy={COPY}
+      injection={fakeInjection()}
       backRef={null}
       onBack={() => undefined}
       onOpenBlocker={() => undefined}
@@ -284,5 +291,91 @@ describe('工单详情刷新按钮', () => {
     expect(mustFind('detail-title').textContent).toBe('新票')
     expect(document.body.textContent).not.toContain('过期结果')
     expect(button('detail-refresh').disabled).toBe(false)
+  })
+})
+
+describe('工单详情的手动技能入口', () => {
+  it('在详情头部展开手动技能菜单，并把带票号的手势填进当前会话', async () => {
+    const injected: { text: string; target: string }[] = []
+    await render(
+      view(
+        clientWith({
+          skillCommand: async () => ok({ style: 'omp' as const, source: 'setting' as const }),
+        }),
+        {
+          injection: fakeInjection({
+            onInject: (text, target) => {
+              injected.push({ text, target })
+            },
+          }),
+        },
+      ),
+    )
+
+    expect(button('manual-skills-trigger').getAttribute('aria-expanded')).toBe('false')
+    await click(button('manual-skills-trigger'))
+    expect(button('manual-skills-trigger').getAttribute('aria-expanded')).toBe('true')
+    for (const id of MANUAL_SKILL_IDS) {
+      expect(find(`row-manual-skill-${MANUAL_SKILLS[id].name}`), id).not.toBeNull()
+    }
+
+    await click(button('row-manual-skill-research'))
+    await settleWith(() => injected.length === 1)
+    expect(injected[0]).toEqual({ text: '/skill:research #18', target: 'current-session' })
+  })
+
+  it.each([
+    ['claude', '/research #18'],
+    ['omp', '/skill:research #18'],
+    ['codex', '$research #18'],
+  ] as const)('%s 写法下手动技能手势带票号', async (style, expected) => {
+    const injected: string[] = []
+    await render(
+      view(
+        clientWith({ skillCommand: async () => ok({ style, source: 'setting' as const }) }),
+        {
+          injection: fakeInjection({
+            onInject: (text) => {
+              injected.push(text)
+            },
+          }),
+        },
+      ),
+    )
+
+    await click(button('manual-skills-trigger'))
+    await click(button('row-manual-skill-research'))
+    await settleWith(() => injected.length === 1)
+    expect(injected).toEqual([expected])
+  })
+
+  it('小箭头把同一段提示词交给新会话', async () => {
+    const targets: string[] = []
+    await render(
+      view(clientWith(), {
+        injection: fakeInjection({
+          onInject: (_text, target) => {
+            targets.push(target)
+          },
+        }),
+      }),
+    )
+
+    await click(button('manual-skills-trigger'))
+    await click(button('row-manual-skill-research-new-session'))
+    await settleWith(() => targets.length === 1)
+    expect(targets).toEqual(['new-session'])
+  })
+
+  it('两条路径都不可用时菜单项禁用', async () => {
+    await render(
+      view(clientWith(), {
+        injection: fakeInjection({ canInjectCurrent: false, canStartNewSession: false }),
+      }),
+    )
+
+    await click(button('manual-skills-trigger'))
+    expect(button('row-manual-skill-research').disabled).toBe(true)
+    expect(button('row-manual-skill-research-new-session').disabled).toBe(true)
   })
 })
