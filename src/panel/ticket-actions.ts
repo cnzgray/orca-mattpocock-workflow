@@ -1,15 +1,14 @@
 /**
  * 工单的技能动作状态：列表行与详情头部的技能徽标共用。
- * 点击工单行只打开详情；复制提示词只由技能徽标触发，
+ * 点击工单行只打开详情；复制提示词只由技能徽标与手动技能菜单触发，
  * 这里记录最近一次复制成功的票，供界面区分「已复制」。
  *
- * 手动技能菜单走另一条路：把提示词注入当前会话或开新会话，
- * 结果由 {@link useDraftInjection} 翻译成一行提示，与复制反馈并存。
+ * 手动技能菜单与技能徽标共用同一条复制通道：按当前客户端写法拼出手势，
+ * 交给剪贴板；复制失败时由视图底部的复制区给出手选文本。
  */
 import * as React from 'react'
 
 import { MANUAL_SKILLS, type ManualSkillId } from '../protocol/flow.ts'
-import type { InjectionTarget } from '../protocol/injection.ts'
 import type { SkillCommandStyle } from '../protocol/skill-command.ts'
 import type { TicketSnapshot } from '../protocol/tracker.ts'
 import {
@@ -18,9 +17,7 @@ import {
   type PromptCopyState,
   type PromptCopy,
 } from './injection.ts'
-import { useDraftInjection, type NoticeTone } from './draft-injection.ts'
 import { manualSkillPrompt, ticketPrompt } from './prompts.ts'
-import type { PromptInjection } from './prompt-injection.ts'
 import { resolveSkillCommandStyle } from './skill-command.ts'
 import type { PanelClient } from './transport.ts'
 
@@ -36,12 +33,8 @@ export interface TicketActionsState {
   readonly dismiss: () => void
   /** 复制这张票的提示词。 */
   readonly onSkillAction: (ticket: TicketSnapshot) => void
-  /** 最近一次注入的反馈。 */
-  readonly notice: string | null
-  /** 注入反馈的色调。 */
-  readonly noticeTone: NoticeTone | null
-  /** 从这张票把一个手动技能注入当前会话或新会话。 */
-  readonly onManualSkill: (ticket: TicketSnapshot, skill: ManualSkillId, target: InjectionTarget) => void
+  /** 复制这张票的手动技能手势；返回复制结果，菜单据此标记已复制。 */
+  readonly onManualSkill: (ticket: TicketSnapshot, skill: ManualSkillId) => Promise<CopyResult>
   /**
    * 按当前生效的写法复制一段提示词。
    * 写法在点击时解析：用户刚开起别的客户端时，复制到手势也跟着变。
@@ -50,22 +43,19 @@ export interface TicketActionsState {
 }
 
 /**
- * 管理工单提示词的复制与手动技能注入。
+…
  * @param workspaceRoot - 工作区变化时清空复制标记。
  * @param port - 面板的复制端口。
  * @param client - 面板客户端：读当前生效的技能命令写法。
- * @param injection - 面板的提示词注入端口。
  * @returns 状态与回调。
  */
 export function useTicketActions(
   workspaceRoot: string | undefined,
   port: PromptCopy,
   client: PanelClient,
-  injection: PromptInjection,
 ): TicketActionsState {
   const [copied, setCopied] = React.useState<string | null>(null)
   const { state, copy, dismiss } = usePromptCopy(port)
-  const { notice, noticeTone, inject } = useDraftInjection(injection)
 
   React.useEffect(() => {
     setCopied(null)
@@ -86,15 +76,12 @@ export function useTicketActions(
     })()
   }
 
-  const onManualSkill = (
+  const onManualSkill = async (
     ticket: TicketSnapshot,
     skill: ManualSkillId,
-    target: InjectionTarget,
-  ): void => {
-    void (async () => {
-      const style = await resolveSkillCommandStyle(client)
-      await inject(manualSkillPrompt(ticket.ref, MANUAL_SKILLS[skill].name, style), target)
-    })()
+  ): Promise<CopyResult> => {
+    const style = await resolveSkillCommandStyle(client)
+    return copy(manualSkillPrompt(ticket.ref, MANUAL_SKILLS[skill].name, style))
   }
 
   return {
@@ -103,8 +90,6 @@ export function useTicketActions(
     copy,
     dismiss,
     onSkillAction,
-    notice,
-    noticeTone,
     onManualSkill,
     copyPrompt,
   }

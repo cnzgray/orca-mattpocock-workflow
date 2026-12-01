@@ -314,50 +314,6 @@ export function SparklesIcon(): React.ReactElement {
   )
 }
 
-/** 技能按钮的「填入输入框」：箭头进入右侧括号，说明点击是往会话输入框里放提示词。 */
-export function InsertDraftIcon(): React.ReactElement {
-  return (
-    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ flex: 'none' }}>
-      <path
-        d="M2.3 8h7.3M7.1 5.3 9.9 8 7.1 10.7"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M12.2 2.9h1.7v10.2h-1.7"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-/** 用同一段提示词开新会话。 */
-export function NewSessionIcon(): React.ReactElement {
-  return (
-    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ flex: 'none' }}>
-      <path
-        d="M9.6 3.2h3.2v3.2M12.8 3.2 7.4 8.6"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M11.6 9.6v2.3a1.1 1.1 0 0 1-1.1 1.1H4.1A1.1 1.1 0 0 1 3 11.9V5.5a1.1 1.1 0 0 1 1.1-1.1h2.3"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 /** 菜单触发器的小箭头：展开时旋转朝上。 */
 export function ChevronDownIcon(): React.ReactElement {
   return (

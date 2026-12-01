@@ -2,6 +2,9 @@
  * 手动技能：面板不从标签或阶段推导，只在帮助页列出适用场景，
  * 并在开放工单的列表行与详情头部给出手势入口，由用户按当前问题自己决定是否触发。
  *
+ * 菜单只把「手势 + 工单引用」写进剪贴板，由用户粘到任意会话；面板不往会话输入框写字，
+ * 也不替用户开新会话。复制失败时由视图底部的复制区给出可手选的文本。
+ *
  * 技能名来自流程定义，场景文案在词典里；帮助页目录与两个菜单入口共用同一份数据，
  * 避免多处对「哪个技能、什么时候用」各写一套。
  */
@@ -9,11 +12,10 @@ import * as React from 'react'
 import type { CSSProperties } from 'react'
 
 import { MANUAL_SKILL_IDS, MANUAL_SKILLS, type ManualSkillId } from '../protocol/flow.ts'
-import type { InjectionTarget } from '../protocol/injection.ts'
 import type { MessageId } from '../protocol/i18n.ts'
 import { useMessages } from './i18n.ts'
-import { ChevronDownIcon, InsertDraftIcon, NewSessionIcon, SparklesIcon } from './icons.tsx'
-import type { PromptInjection } from './prompt-injection.ts'
+import { CheckIcon, ChevronDownIcon, CopyIcon, SparklesIcon } from './icons.tsx'
+import type { CopyResult } from './injection.ts'
 import { COLORS, MONO_FONT } from './task-panel-styles.ts'
 
 /** 每个手动技能适合的场景；帮助页目录与菜单悬停说明共用。 */
@@ -148,44 +150,21 @@ const MENU_HEADING_STYLE: CSSProperties = {
   lineHeight: 1.4,
 }
 
-/** 每个手势是一组分裂动作：左段填当前会话，右段用同一段提示词开新会话。 */
-const MENU_ITEM_GROUP_STYLE: CSSProperties = {
-  display: 'flex',
-  alignItems: 'stretch',
-  width: '100%',
-  boxSizing: 'border-box',
-  border: `1px solid var(--manual-skill-item-border, ${COLORS.border})`,
-  borderRadius: 8,
-  background: 'var(--manual-skill-item-bg, transparent)',
-}
-
-const MENU_ITEM_ACTION_STYLE: CSSProperties = {
+/** 菜单项：整行一次点击复制手势；边框与底色交给 `data-hover="action"` 的规则。 */
+const MENU_ITEM_STYLE: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 8,
-  flex: 1,
-  minWidth: 0,
+  width: '100%',
+  boxSizing: 'border-box',
   padding: '7px 9px',
+  borderWidth: 1,
+  borderStyle: 'solid',
+  borderRadius: 8,
   color: COLORS.text,
-  background: 'transparent',
-  border: 0,
   cursor: 'pointer',
   font: 'inherit',
   textAlign: 'left',
-}
-
-const MENU_ITEM_NEW_STYLE: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flex: 'none',
-  width: 34,
-  padding: 0,
-  color: COLORS.text,
-  background: 'transparent',
-  border: 0,
-  borderLeft: `1px solid var(--manual-skill-item-border, ${COLORS.border})`,
-  cursor: 'pointer',
 }
 
 const MENU_ITEM_TEXT_STYLE: CSSProperties = {
@@ -212,17 +191,7 @@ const MENU_HINT_STYLE: CSSProperties = {
 const MENU_ITEM_ICON_STYLE: CSSProperties = {
   display: 'inline-flex',
   flex: 'none',
-  color: `var(--manual-skill-item-icon, ${COLORS.tertiary})`,
-  transform: 'var(--manual-skill-item-icon-transform, none)',
-}
-
-const MENU_FOOTER_STYLE: CSSProperties = {
-  margin: '2px 0 0',
-  padding: '5px 7px 2px',
-  borderTop: `1px solid ${COLORS.border}`,
   color: COLORS.tertiary,
-  fontSize: 11,
-  lineHeight: 1.45,
 }
 
 /**
@@ -260,15 +229,15 @@ function menuOpensUp(rect: DOMRect): boolean {
 /** 手动技能菜单依赖。 */
 export interface ManualSkillsMenuProps {
   readonly refText: string
-  readonly injection: PromptInjection
-  readonly onPick: (skill: ManualSkillId, target: InjectionTarget) => void
+  /** 复制一项手势；返回复制结果，菜单据此把该项标成已复制。 */
+  readonly onPick: (skill: ManualSkillId) => Promise<CopyResult>
 }
 
 /**
  * 开放工单的手动技能入口：触发器只占一行小字，浮层展开三个手势与各自的适用场景。
- * 点击任一项把「手势 + 引用」交给面板；面板再按当前客户端的写法决定最终提示词。
+ * 点击任一项把「手势 + 引用」复制到剪贴板，写法由面板按当前客户端解析。
  * 触发器与浮层的点击都不冒泡，避免顺带打开工单详情。
- * @param props - 工单引用、注入端口与选择回调。
+ * @param props - 工单引用与复制回调。
  * @returns 手动技能触发器与按需展开的浮层。
  */
 export function ManualSkillsMenu(props: ManualSkillsMenuProps): React.ReactElement {
@@ -303,8 +272,6 @@ export function ManualSkillsMenu(props: ManualSkillsMenuProps): React.ReactEleme
         aria-controls={open ? menuId : undefined}
         onClick={() => {
           if (!open) {
-            // 打开时重探一次：工作区里可能刚起了一个可写入的会话。
-            props.injection.refresh()
             const rect = triggerRef.current?.getBoundingClientRect()
             if (rect !== undefined) setUp(menuOpensUp(rect))
           }
@@ -335,94 +302,53 @@ export function ManualSkillsMenu(props: ManualSkillsMenuProps): React.ReactEleme
         >
           <p style={MENU_HEADING_STYLE}>{t('manualSkill.menuHint')}</p>
           {MANUAL_SKILL_IDS.map((id) => (
-            <ManualSkillMenuItem
-              key={id}
-              id={id}
-              refText={props.refText}
-              canInsertCurrent={props.injection.canInjectCurrent}
-              canStartNewSession={props.injection.canStartNewSession}
-              onPick={props.onPick}
-            />
+            <ManualSkillMenuItem key={id} id={id} refText={props.refText} onPick={props.onPick} />
           ))}
-          <ManualSkillsFooter injection={props.injection} />
         </div>
       ) : null}
     </div>
   )
 }
 
-/** 浮层里的一项：左段填当前会话，右段用同一段提示词开新会话。 */
+/** 浮层里的一项：整行一次点击复制手势；复制后图标换成对勾，直到菜单收起。 */
 function ManualSkillMenuItem(props: {
   readonly id: ManualSkillId
   readonly refText: string
-  readonly canInsertCurrent: boolean
-  readonly canStartNewSession: boolean
-  readonly onPick: (skill: ManualSkillId, target: InjectionTarget) => void
+  readonly onPick: (skill: ManualSkillId) => Promise<CopyResult>
 }): React.ReactElement {
   const t = useMessages()
+  const [copied, setCopied] = React.useState(false)
   const prompt = `/${MANUAL_SKILLS[props.id].name} ${props.refText}`
-  const currentTitle = `${t(HINT_KEYS[props.id])}${t('common.comma')}${t('manualSkill.fill', { prompt })}`
-  const newSessionTitle = t('manualSkill.newSession', { prompt })
-  const newTitle = props.canStartNewSession
-    ? newSessionTitle
-    : t('injection.disabledHint', { title: newSessionTitle, reason: t('injection.noNewSession') })
+  const hint = t(HINT_KEYS[props.id])
+  const title = copied
+    ? t('manualSkill.copiedTitle', { prompt })
+    : `${hint}${t('common.comma')}${t('manualSkill.copy', { prompt })}`
 
   return (
-    <div data-manual-skill-item="" style={MENU_ITEM_GROUP_STYLE}>
-      <button
-        type="button"
-        role="menuitem"
-        data-testid={`row-manual-skill-${MANUAL_SKILLS[props.id].name}`}
-        data-ref={props.refText}
-        disabled={!props.canInsertCurrent}
-        title={currentTitle}
-        aria-label={currentTitle}
-        onClick={() => {
-          props.onPick(props.id, 'current-session')
-        }}
-        style={MENU_ITEM_ACTION_STYLE}
-      >
-        <span style={MENU_ITEM_TEXT_STYLE}>
-          <span style={MENU_SKILL_STYLE}>/{MANUAL_SKILLS[props.id].name}</span>
-          <span style={MENU_HINT_STYLE}>{t(HINT_KEYS[props.id])}</span>
-        </span>
-        <span style={MENU_ITEM_ICON_STYLE}>
-          <InsertDraftIcon />
-        </span>
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        data-testid={`row-manual-skill-${MANUAL_SKILLS[props.id].name}-new-session`}
-        data-ref={props.refText}
-        disabled={!props.canStartNewSession}
-        title={newTitle}
-        aria-label={newTitle}
-        onClick={() => {
-          props.onPick(props.id, 'new-session')
-        }}
-        style={MENU_ITEM_NEW_STYLE}
-      >
-        <span style={MENU_ITEM_ICON_STYLE}>
-          <NewSessionIcon />
-        </span>
-      </button>
-    </div>
-  )
-}
-
-/** 当前会话不可写时在菜单底部说明；新会话仍可用时提示右段。 */
-function ManualSkillsFooter(props: {
-  readonly injection: PromptInjection
-}): React.ReactElement | null {
-  const t = useMessages()
-  if (props.injection.canInjectCurrent) return null
-  return (
-    <p style={MENU_FOOTER_STYLE}>
-      {props.injection.canStartNewSession
-        ? t('injection.footerNewSession')
-        : t('injection.noSessionShort')}
-    </p>
+    <button
+      type="button"
+      role="menuitem"
+      data-testid={`row-manual-skill-${MANUAL_SKILLS[props.id].name}`}
+      data-ref={props.refText}
+      data-manual-skill-item=""
+      {...(copied ? { 'data-copied': 'true' } : {})}
+      data-hover="action"
+      title={title}
+      aria-label={title}
+      onClick={() => {
+        void props.onPick(props.id).then((result) => {
+          // 剪贴板被拒时视图底部的复制区给出手选文本，这里不标已复制。
+          if (result.outcome === 'copied') setCopied(true)
+        })
+      }}
+      style={MENU_ITEM_STYLE}
+    >
+      <span style={MENU_ITEM_TEXT_STYLE}>
+        <span style={MENU_SKILL_STYLE}>/{MANUAL_SKILLS[props.id].name}</span>
+        <span style={MENU_HINT_STYLE}>{hint}</span>
+      </span>
+      <span style={MENU_ITEM_ICON_STYLE}>{copied ? <CheckIcon /> : <CopyIcon />}</span>
+    </button>
   )
 }
 

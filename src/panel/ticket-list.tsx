@@ -9,14 +9,13 @@ import type { BackendKind } from '../protocol/backend.ts'
 import { TRIAGE_LABELS } from '../protocol/labels.ts'
 import type { ErrorCode, TicketAuthor, TicketSnapshot } from '../protocol/tracker.ts'
 import type { ManualSkillId } from '../protocol/flow.ts'
-import type { InjectionTarget } from '../protocol/injection.ts'
 import { authorName } from './author-text.ts'
+import type { CopyResult } from './injection.ts'
 import type { HoverAnchor } from './hover-card-position.ts'
 import { useMessages } from './i18n.ts'
 import { formatRelativeTime } from './relative-time.ts'
 import { SkillActionBadge } from './skill-action-badge.tsx'
 import { ManualSkillsMenu } from './manual-skills.tsx'
-import type { PromptInjection } from './prompt-injection.ts'
 import type { PanelClient } from './transport.ts'
 import {
   CARD_ACTION_BADGE_STYLE,
@@ -87,14 +86,8 @@ export interface TicketListProps {
   readonly onOpenEnvCheck: (code: ErrorCode) => void
   readonly onPick: (ticket: TicketSnapshot) => void
   readonly onSkillAction: (ticket: TicketSnapshot) => void
-  /** 提示词注入端口；开放工单的行内菜单用它。 */
-  readonly injection: PromptInjection
-  /** 从一行把手动技能注入当前会话或新会话。 */
-  readonly onManualSkill: (
-    ticket: TicketSnapshot,
-    skill: ManualSkillId,
-    target: InjectionTarget,
-  ) => void
+  /** 从一行复制一个手动技能手势；返回结果供菜单标已复制。 */
+  readonly onManualSkill: (ticket: TicketSnapshot, skill: ManualSkillId) => Promise<CopyResult>
   /** 折叠或展开一张父票的整棵子树。 */
   readonly onToggleCollapse: (ref: string) => void
 }
@@ -273,7 +266,6 @@ export function TicketList(props: TicketListProps): React.ReactElement {
             onOpenEnvCheck={props.onOpenEnvCheck}
             onPick={props.onPick}
             onSkillAction={props.onSkillAction}
-            injection={props.injection}
             onManualSkill={props.onManualSkill}
             onToggleCollapse={props.onToggleCollapse}
             onHoverStart={openHover}
@@ -316,12 +308,7 @@ const TicketRow = React.memo(function TicketRow(props: {
   readonly onOpenEnvCheck: (code: ErrorCode) => void
   readonly onPick: (ticket: TicketSnapshot) => void
   readonly onSkillAction: (ticket: TicketSnapshot) => void
-  readonly injection: PromptInjection
-  readonly onManualSkill: (
-    ticket: TicketSnapshot,
-    skill: ManualSkillId,
-    target: InjectionTarget,
-  ) => void
+  readonly onManualSkill: (ticket: TicketSnapshot, skill: ManualSkillId) => Promise<CopyResult>
   readonly onToggleCollapse: (ref: string) => void
   readonly onHoverStart: (ref: string, anchor: HoverAnchor) => void
   readonly onHoverEnd: (ref: string) => void
@@ -405,10 +392,7 @@ const TicketRow = React.memo(function TicketRow(props: {
           {ticket.state === 'open' ? (
             <ManualSkillsMenu
               refText={ticket.ref}
-              injection={props.injection}
-              onPick={(skill, target) => {
-                props.onManualSkill(ticket, skill, target)
-              }}
+              onPick={(skill) => props.onManualSkill(ticket, skill)}
             />
           ) : null}
           <WorktreeCreateButton

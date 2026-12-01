@@ -5,10 +5,6 @@
  * 所以这里按协议里的方法名逐个注册，入参与出参形状保持不变。
  */
 import { isRecord } from '../core/json.ts'
-import {
-  INJECTION_APPLY_METHOD,
-  INJECTION_CAPABILITIES_METHOD,
-} from '../protocol/injection.ts'
 import { LOG_EVENTS } from '../protocol/log-events.ts'
 import { SKILL_COMMAND_METHOD } from '../protocol/skill-command.ts'
 import {
@@ -21,7 +17,6 @@ import type { AvatarService } from './avatar-service.ts'
 import type { EnvCheckService } from './env-check-service.ts'
 import type { LogSink } from './log.ts'
 import type { OrcaWorkerApi } from './orca-types.ts'
-import { injectPrompt, readInjectionCapabilities } from './prompt-injection.ts'
 import { readWorkspaceRoot } from './rpc-params.ts'
 import type { SnapshotService } from './snapshot-service.ts'
 import type { SkillCommandService } from './skill-command-service.ts'
@@ -165,16 +160,6 @@ export function registerRpcHandlers(orca: OrcaWorkerApi, deps: RpcBridgeDeps): v
       },
     }
   })
-
-  // 提示词注入：宿主的 terminal.sendText / agent.launch 只对 worker 开放。
-  orca.panels.handle(INJECTION_CAPABILITIES_METHOD, async () => ({
-    ok: true,
-    result: await readInjectionCapabilities(orca, deps.workspace),
-  }))
-
-  orca.panels.handle(INJECTION_APPLY_METHOD, (input) =>
-    injectPrompt(orca, deps.workspace, input),
-  )
 }
 
 /** 按方法名分发到对应服务。 */

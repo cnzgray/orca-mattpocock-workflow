@@ -6142,102 +6142,12 @@ async function directoryExists(path) {
   }
 }
 
-// src/protocol/injection.ts
-var INJECTION_CAPABILITIES_METHOD = "prompt.injection";
-var INJECTION_APPLY_METHOD = "prompt.inject";
-
 // src/protocol/skill-command.ts
 var SKILL_COMMAND_STYLES = ["claude", "omp", "codex"];
 var DEFAULT_SKILL_COMMAND_STYLE = "claude";
 var SKILL_COMMAND_SETTING_KEY = "skillCommand";
 var SKILL_COMMAND_SETTING_VALUES = ["auto", ...SKILL_COMMAND_STYLES];
 var SKILL_COMMAND_METHOD = "skill.command";
-
-// src/worker/prompt-injection.ts
-var NO_CAPABILITIES = {
-  canInjectCurrent: false,
-  canStartNewSession: false
-};
-async function readInjectionCapabilities(orca, workspace) {
-  try {
-    const target = await resolveTarget(orca, workspace);
-    return {
-      canInjectCurrent: target.agent?.terminalId != null,
-      canStartNewSession: target.workspaceId !== null && target.agent?.agent != null
-    };
-  } catch {
-    return NO_CAPABILITIES;
-  }
-}
-async function injectPrompt(orca, workspace, input) {
-  if (!isRecord(input)) return invalidParams();
-  const text = input["text"];
-  const target = input["target"];
-  if (typeof text !== "string" || text.length === 0) return invalidParams();
-  if (!isInjectionTarget(target)) return invalidParams();
-  try {
-    const info = await resolveTarget(orca, workspace);
-    if (target === "current-session") {
-      const terminalId = info.agent?.terminalId;
-      if (terminalId == null) return ok("unavailable");
-      const result = await orca.host.call("terminal.sendText", {
-        terminalId,
-        text,
-        enter: false
-      });
-      const accepted = isRecord(result) && result["accepted"] === true;
-      return ok(accepted ? "filled" : "unavailable");
-    }
-    if (info.workspaceId === null || info.agent?.agent == null) return ok("unavailable");
-    await orca.host.call("agent.launch", {
-      workspaceId: info.workspaceId,
-      agent: info.agent.agent,
-      prompt: text
-    });
-    return ok("requested");
-  } catch {
-    return ok("unavailable");
-  }
-}
-async function resolveTarget(orca, workspace) {
-  const resolution = await workspace.resolve();
-  if (resolution.status !== "resolved") return { workspaceId: null, agent: null };
-  const workspaceId = resolution.candidate.id;
-  const agents = await listAgents(orca, workspaceId);
-  const agent = agents.find((row) => row.terminalId !== null && row.agent !== null) ?? agents.find((row) => row.terminalId !== null) ?? null;
-  return { workspaceId, agent };
-}
-async function listAgents(orca, workspaceId) {
-  let result;
-  try {
-    result = await orca.host.call("agents.list", { workspaceId });
-  } catch {
-    result = await orca.host.call("agents.list");
-  }
-  const rows = isRecord(result) ? result["agents"] : void 0;
-  if (!Array.isArray(rows)) return [];
-  return rows.flatMap((row) => {
-    if (!isRecord(row)) return [];
-    const terminalId = typeof row["terminalId"] === "string" ? row["terminalId"] : null;
-    const agent = typeof row["agent"] === "string" ? row["agent"] : null;
-    return [{ terminalId, agent }];
-  });
-}
-function isInjectionTarget(value) {
-  return value === "current-session" || value === "new-session";
-}
-function ok(outcome) {
-  return { ok: true, result: { outcome } };
-}
-function invalidParams() {
-  return {
-    ok: false,
-    error: {
-      code: ERROR_CODES.invalidParams,
-      message: "\u63D0\u793A\u8BCD\u6CE8\u5165\u9700\u8981\u975E\u7A7A text \u4E0E current-session / new-session \u76EE\u6807\u3002"
-    }
-  };
-}
 
 // src/worker/rpc-params.ts
 function readWorkspaceRoot2(params) {
@@ -6502,14 +6412,6 @@ function registerRpcHandlers(orca, deps) {
       }
     };
   });
-  orca.panels.handle(INJECTION_CAPABILITIES_METHOD, async () => ({
-    ok: true,
-    result: await readInjectionCapabilities(orca, deps.workspace)
-  }));
-  orca.panels.handle(
-    INJECTION_APPLY_METHOD,
-    (input) => injectPrompt(orca, deps.workspace, input)
-  );
 }
 function dispatch(deps, method, params) {
   if (method === RPC_METHODS.envCheck) return deps.envCheck.handle(method, params);
@@ -8973,3 +8875,4 @@ export {
   activate as default,
   refreshWorkspace
 };
+//# sourceMappingURL=main.mjs.map

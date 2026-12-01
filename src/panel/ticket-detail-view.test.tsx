@@ -17,7 +17,6 @@ import {
 } from './dom-test-support.ts'
 import { clearDetailCache } from './detail-cache.ts'
 import type { PromptCopy } from './injection.ts'
-import { fakeInjection } from './injection-test-support.ts'
 import { TicketDetailView, type TicketDetailViewProps } from './ticket-detail-view.tsx'
 import {
   deferred,
@@ -71,7 +70,6 @@ function view(
       target={{ ref: ticket.ref, number: ticket.number, ticket }}
       snapshotTickets={[ticket]}
       copy={COPY}
-      injection={fakeInjection()}
       backRef={null}
       onBack={() => undefined}
       onOpenBlocker={() => undefined}
@@ -295,20 +293,25 @@ describe('工单详情刷新按钮', () => {
 })
 
 describe('工单详情的手动技能入口', () => {
-  it('在详情头部展开手动技能菜单，并把带票号的手势填进当前会话', async () => {
-    const injected: { text: string; target: string }[] = []
+  /** 复制端口桩：记录每次复制出去的文本；剪贴板结果可指定。 */
+  function copyPort(copied: string[], outcome: 'copied' | 'manual' = 'copied'): PromptCopy {
+    return {
+      canCopy: true,
+      copy: async (text) => {
+        copied.push(text)
+        return { outcome, reason: null }
+      },
+    }
+  }
+
+  it('在详情头部展开手动技能菜单，点击一项复制带票号的手势', async () => {
+    const copied: string[] = []
     await render(
       view(
         clientWith({
           skillCommand: async () => ok({ style: 'omp' as const, source: 'setting' as const }),
         }),
-        {
-          injection: fakeInjection({
-            onInject: (text, target) => {
-              injected.push({ text, target })
-            },
-          }),
-        },
+        { copy: copyPort(copied) },
       ),
     )
 
@@ -320,8 +323,9 @@ describe('工单详情的手动技能入口', () => {
     }
 
     await click(button('row-manual-skill-research'))
-    await settleWith(() => injected.length === 1)
-    expect(injected[0]).toEqual({ text: '/skill:research #18', target: 'current-session' })
+    await settleWith(() => copied.length === 1)
+    expect(copied).toEqual(['/skill:research #18'])
+    expect(button('row-manual-skill-research').getAttribute('data-copied')).toBe('true')
   })
 
   it.each([
@@ -329,53 +333,38 @@ describe('工单详情的手动技能入口', () => {
     ['omp', '/skill:research #18'],
     ['codex', '$research #18'],
   ] as const)('%s 写法下手动技能手势带票号', async (style, expected) => {
-    const injected: string[] = []
+    const copied: string[] = []
     await render(
       view(
         clientWith({ skillCommand: async () => ok({ style, source: 'setting' as const }) }),
-        {
-          injection: fakeInjection({
-            onInject: (text) => {
-              injected.push(text)
-            },
-          }),
-        },
+        { copy: copyPort(copied) },
       ),
     )
 
     await click(button('manual-skills-trigger'))
     await click(button('row-manual-skill-research'))
-    await settleWith(() => injected.length === 1)
-    expect(injected).toEqual([expected])
+    await settleWith(() => copied.length === 1)
+    expect(copied).toEqual([expected])
   })
 
-  it('小箭头把同一段提示词交给新会话', async () => {
-    const targets: string[] = []
+  it('剪贴板被拒时不给已复制标记，改由底部复制区给出手选文本', async () => {
+    const copied: string[] = []
     await render(
-      view(clientWith(), {
-        injection: fakeInjection({
-          onInject: (_text, target) => {
-            targets.push(target)
-          },
+      view(
+        clientWith({
+          skillCommand: async () => ok({ style: 'claude' as const, source: 'setting' as const }),
         }),
-      }),
+        { copy: copyPort(copied, 'manual') },
+      ),
     )
 
     await click(button('manual-skills-trigger'))
-    await click(button('row-manual-skill-research-new-session'))
-    await settleWith(() => targets.length === 1)
-    expect(targets).toEqual(['new-session'])
-  })
-
-  it('两条路径都不可用时菜单项禁用', async () => {
-    await render(
-      view(clientWith(), {
-        injection: fakeInjection({ canInjectCurrent: false, canStartNewSession: false }),
-      }),
+    await click(button('row-manual-skill-research'))
+    await settleWith(() => copied.length === 1)
+    expect(button('row-manual-skill-research').getAttribute('data-copied')).toBeNull()
+    expect(mustFind('copy-notice').textContent).toContain(
+      ZH['copy.clipboardUnavailable'],
     )
-
-    await click(button('manual-skills-trigger'))
-    expect(button('row-manual-skill-research').disabled).toBe(true)
-    expect(button('row-manual-skill-research-new-session').disabled).toBe(true)
+    expect((mustFind('manual-copy') as HTMLTextAreaElement).value).toBe('/research #18')
   })
 })

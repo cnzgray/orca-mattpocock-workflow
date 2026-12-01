@@ -556,31 +556,21 @@ const ZH_CN = {
   'help.legend.matt': 'matt 技能',
   'help.legend.stop': 'agent 停下，等你发下一条命令',
 
-  // ── 手动技能与提示词注入 ────────────────────────────────────────────────
+  // ── 手动技能 ──────────────────────────────────────────────────────────
   'manualSkill.title': '手动技能（不自动推荐）',
   'manualSkill.help.intro':
-    '面板只在能从标签或阶段推导时推荐技能。下面这些取决于当前问题，由你决定何时触发；在工单行或工单详情头部的「手动技能」菜单里选一项：左侧把手势和工单引用填进当前会话，右侧用同一段提示词开新会话。',
+    '面板只在能从标签或阶段推导时推荐技能。下面这些取决于当前问题，由你决定何时触发；在工单行或工单详情头部的「手动技能」菜单里选一项，把手势和工单引用复制到剪贴板，再粘到你要用的会话里。',
   'manualSkill.research':
     '需要外部依据（官方文档、API 行为、同类实现）才能决定做法时，先查证并把带出处的结论整理成仓库里的 Markdown。',
   'manualSkill.codebaseDesign':
     '实现前要定模块落点、接口形状或 seam 时，先用深模块词汇把设计讲清楚，再动手。',
   'manualSkill.prototype':
     '状态模型、业务逻辑或交互外观在纸上定不下来时，先写一个可丢弃的原型，用一个能运行或能看见的答案再讨论。',
-  'manualSkill.fill': '填入当前会话：{prompt}',
-  'manualSkill.newSession': '在新会话中填入：{prompt}',
+  'manualSkill.copy': '复制到剪贴板：{prompt}',
+  'manualSkill.copiedTitle': '已复制：{prompt}',
   'manualSkill.label': '手动技能',
   'manualSkill.menuHint': '按当前问题选择',
-  'manualSkill.triggerHint': '面板不自动推荐；按当前问题选择要填入的技能手势',
-  'injection.noNewSession': '宿主未提供新建会话能力',
-  'injection.disabledHint': '{title}（{reason}）',
-  'injection.filled': '提示词已填入当前会话的输入框。',
-  'injection.requested': '已请求在新会话填入提示词，请到新会话确认后发送。',
-  'injection.unavailableNewSession': '{reason}，未能开启新会话。',
-  'injection.unavailableCurrent': '没有找到当前会话的输入框，未能填入提示词。',
-  'injection.filledShort': '提示词已填入输入框',
-  'injection.noSessionShort': '当前没有可用会话，无法填入提示词',
-  'injection.footerNewSession': '当前没有可用会话，无法填入当前会话；可以用小箭头开新会话。',
-  'injection.footerUnavailable': '当前没有可用会话，提示词无法填入输入框。',
+  'manualSkill.triggerHint': '面板不自动推荐；按当前问题选择要复制的技能手势',
   'flow.command.intakeBug.summary': '把缺陷报告写成原始工单',
   'flow.command.intakeFeature.summary': '把需求写成原始工单',
   'flow.command.triage.summary': '定性原始工单',
@@ -1178,33 +1168,21 @@ const EN = {
   'help.legend.matt': 'matt skills',
   'help.legend.stop': 'The agent stops and waits for your next command',
 
-  // ── Manual skills and prompt injection ──────────────────────────────────
+  // ── Manual skills ──────────────────────────────────────────────────────
   'manualSkill.title': 'Manual skills (not auto-recommended)',
   'manualSkill.help.intro':
-    'The panel only recommends skills it can derive from labels or phases. The ones below depend on the question at hand; you decide when to reach for them. Pick one from the "Manual skills" menu in a row or in the ticket detail header: the left fills the gesture plus ticket reference into the current session; the right starts a new session with the same prompt.',
+    'The panel only recommends skills it can derive from labels or phases. The ones below depend on the question at hand; you decide when to reach for them. Pick one from the "Manual skills" menu in a row or in the ticket detail header: the gesture plus ticket reference is copied to the clipboard for you to paste into whichever session you are using.',
   'manualSkill.research':
     'When the decision needs outside evidence (official docs, API behavior, a comparable implementation), research first and keep the cited findings as Markdown in the repo.',
   'manualSkill.codebaseDesign':
     'When module placement, interface shape or a seam has to be settled before implementing, design it with the deep-module vocabulary first.',
   'manualSkill.prototype':
     'When a state model, business logic or UI cannot be settled on paper, build a throwaway prototype for an answer you can run or see.',
-  'manualSkill.fill': 'Fill into the current session: {prompt}',
-  'manualSkill.newSession': 'Fill into a new session: {prompt}',
+  'manualSkill.copy': 'Copy to clipboard: {prompt}',
+  'manualSkill.copiedTitle': 'Copied: {prompt}',
   'manualSkill.label': 'Manual skills',
   'manualSkill.menuHint': 'Pick by the question',
-  'manualSkill.triggerHint': 'Not auto-recommended; pick the skill gesture that fits the question',
-  'injection.noNewSession': 'The host does not provide new-session creation',
-  'injection.disabledHint': '{title} ({reason})',
-  'injection.filled': 'Prompt filled into the current session.',
-  'injection.requested':
-    'Requested to fill the prompt in a new session; confirm and send it there.',
-  'injection.unavailableNewSession': '{reason}; could not start a new session.',
-  'injection.unavailableCurrent': 'Could not find the current session input; prompt not filled.',
-  'injection.filledShort': 'Prompt filled into the input',
-  'injection.noSessionShort': 'No usable session; cannot fill the prompt',
-  'injection.footerNewSession':
-    'No usable session; cannot fill the current session. Use the arrow to start a new session.',
-  'injection.footerUnavailable': 'No usable session; the prompt cannot be filled.',
+  'manualSkill.triggerHint': 'Not auto-recommended; pick the skill gesture to copy',
   'flow.command.intakeBug.summary': 'Write bug reports as raw tickets',
   'flow.command.intakeFeature.summary': 'Write feature requests as raw tickets',
   'flow.command.triage.summary': 'Classify raw tickets',
@@ -1412,10 +1390,8 @@ export interface MessageParams {
   'detail.optionsFailed': { readonly detail: string }
   'avatar.label': { readonly role: string; readonly name: string }
   'author.title': { readonly name: string; readonly login: string }
-  'manualSkill.fill': { readonly prompt: string }
-  'manualSkill.newSession': { readonly prompt: string }
-  'injection.disabledHint': { readonly title: string; readonly reason: string }
-  'injection.unavailableNewSession': { readonly reason: string }
+  'manualSkill.copy': { readonly prompt: string }
+  'manualSkill.copiedTitle': { readonly prompt: string }
   'skill.action.blocked': { readonly n: number }
   'skill.badge.aria': { readonly label: string; readonly hint: string }
   'skill.badge.copiedHint': { readonly hint: string }

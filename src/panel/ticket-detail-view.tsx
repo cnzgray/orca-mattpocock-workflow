@@ -36,12 +36,9 @@ import type { PanelClient } from './transport.ts'
 import { SkillActionBadge } from './skill-action-badge.tsx'
 import { actionBadgeLabel, actionHint } from './skill-action-text.ts'
 import { ManualSkillsMenu } from './manual-skills.tsx'
-import type { NoticeTone } from './draft-injection.ts'
-import type { PromptInjection } from './prompt-injection.ts'
 import {
   BACKEND_BADGE_STYLE,
   BUTTON_STYLE,
-  COLORS,
   EMPTY_STYLE,
   ERROR_STYLE,
   STATUS_DOT_STYLE,
@@ -117,8 +114,6 @@ export interface TicketDetailViewProps {
   readonly snapshotTickets: readonly TicketSnapshot[]
   /** 面板的提示词复制端口。 */
   readonly copy: PromptCopy
-  /** 面板的提示词注入端口；开放工单的手动技能菜单用它。 */
-  readonly injection: PromptInjection
   /** 有上一张票时返回按钮显示它的引用；null 时显示“返回列表”。 */
   readonly backRef: string | null
   /** 返回上一层；Esc、返回按钮与删除成功后都走这里。栈空时面板回列表。 */
@@ -181,7 +176,7 @@ export function TicketDetailView(props: TicketDetailViewProps): React.ReactEleme
     baseline: props.baseline,
   })
   const options = useTicketOptions(client, workspaceRoot, detail?.capabilities.labels === true)
-  const actions = useTicketActions(workspaceRoot, props.copy, client, props.injection)
+  const actions = useTicketActions(workspaceRoot, props.copy, client)
   const worktree = useWorktreeCreate(client, workspaceRoot, ticket)
   const worktreeState =
     detail === null || ticket === null
@@ -219,10 +214,7 @@ export function TicketDetailView(props: TicketDetailViewProps): React.ReactEleme
         {ticket !== null && ticket.state === 'open' ? (
           <ManualSkillsMenu
             refText={ref}
-            injection={props.injection}
-            onPick={(skill, target) => {
-              actions.onManualSkill(ticket, skill, target)
-            }}
+            onPick={(skill) => actions.onManualSkill(ticket, skill)}
           />
         ) : null}
         <WorktreeCreateButton
@@ -261,8 +253,6 @@ export function TicketDetailView(props: TicketDetailViewProps): React.ReactEleme
           copy={link.copy}
           copyState={actions.copyState}
           onDismissCopy={actions.dismiss}
-          notice={actions.notice}
-          noticeTone={actions.noticeTone}
           options={options}
           deletion={deletion}
           blockers={blockers}
@@ -378,10 +368,6 @@ function DetailContent(props: {
   /** 提示词复制的反馈与手动复制区。 */
   readonly copyState: PromptCopyState
   readonly onDismissCopy: () => void
-  /** 注入反馈；null 表示还没注入过。 */
-  readonly notice: string | null
-  /** 注入反馈的色调。 */
-  readonly noticeTone: NoticeTone | null
   readonly options: OptionsState
   readonly deletion: TicketDeletion
   readonly blockers: readonly BlockerItem[]
@@ -419,18 +405,6 @@ function DetailContent(props: {
         onOpenEnvCheck={props.onOpenEnvCheck}
       />
       <PromptCopyArea state={props.copyState} onDismiss={props.onDismissCopy} />
-      {props.notice === null ? null : (
-        <div
-          role="status"
-          data-testid="inject-notice"
-          style={{
-            ...DETAIL_HINT_STYLE,
-            color: props.noticeTone === 'error' ? COLORS.warn : COLORS.secondary,
-          }}
-        >
-          {props.notice}
-        </div>
-      )}
       <TitleBlock detail={detail} />
       <PropertyStrip {...fieldProps} options={props.options} />
       {props.mutationError === null ? null : (
@@ -444,14 +418,6 @@ function DetailContent(props: {
 }
 
 const NOWRAP_STYLE: React.CSSProperties = { whiteSpace: 'nowrap' }
-
-/** 详情里的短提示：注入结果与复制反馈共用一行字的重量。 */
-const DETAIL_HINT_STYLE: React.CSSProperties = {
-  margin: 0,
-  fontSize: 12,
-  lineHeight: 1.6,
-  color: COLORS.secondary,
-}
 
 /** 标题、实心状态徽标，以及“谁在何时创建、更新时间、几条评论”。 */
 function TitleBlock(props: { readonly detail: TicketDetail }): React.ReactElement {
