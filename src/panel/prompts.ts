@@ -45,7 +45,25 @@ export function ticketPrompt(
   style: SkillCommandStyle,
 ): string | null {
   if (ticket.skillAction === 'none') return null
-  return `${SKILL_COMMAND_PREFIX[style]}${SKILL_ACTION_SKILLS[ticket.skillAction]} ${ticket.ref}`
+  return manualSkillPrompt(ticket.ref, SKILL_ACTION_SKILLS[ticket.skillAction], style)
+}
+
+/**
+ * 从一张票出发，拼出任意技能的手势。
+ *
+ * 手动技能与自动推荐的技能走同一套写法：前缀来自 {@link SKILL_COMMAND_PREFIX}，
+ * 后面只跟工单引用。技能正文负责后续步骤，面板不再重复一遍规则。
+ * @param ref - 工单引用（远端是 `#15`，本地是相对路径）。
+ * @param command - 技能命令名。
+ * @param style - 当前客户端认的技能命令写法。
+ * @returns 可复制的提示词。
+ */
+export function manualSkillPrompt(
+  ref: string,
+  command: string,
+  style: SkillCommandStyle,
+): string {
+  return `${SKILL_COMMAND_PREFIX[style]}${command} ${ref}`
 }
 
 /**

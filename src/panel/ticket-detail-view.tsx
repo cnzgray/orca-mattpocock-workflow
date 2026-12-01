@@ -29,15 +29,17 @@ import type {
 import { authorName, authorTitle } from './author-text.ts'
 import { errorText } from './error-text.ts'
 import { useMessages } from './i18n.ts'
-import { ChevronLeftIcon, RefreshIcon } from './icons.tsx'
+import { ChevronLeftIcon, CheckIcon, RefreshIcon } from './icons.tsx'
 import type { PromptCopy, PromptCopyState } from './injection.ts'
 import { PromptCopyArea } from './prompt-copy.tsx'
 import type { PanelClient } from './transport.ts'
 import { SkillActionBadge } from './skill-action-badge.tsx'
 import { actionBadgeLabel, actionHint } from './skill-action-text.ts'
+import { MANUAL_SKILLS, type SkillCatalogEntry } from '../protocol/skills.ts'
 import {
   BACKEND_BADGE_STYLE,
   BUTTON_STYLE,
+  COLORS,
   EMPTY_STYLE,
   ERROR_STYLE,
   STATUS_DOT_STYLE,
@@ -78,6 +80,7 @@ import {
   DETAIL_STACK_STYLE,
   DETAIL_TITLE_STYLE,
   HEADER_ICON_BUTTON_STYLE,
+  HEADER_TEXT_BUTTON_STYLE,
 } from './ticket-detail-styles.ts'
 import { Timeline, formatTime } from './ticket-timeline.tsx'
 import {
@@ -146,8 +149,10 @@ export function TicketDetailView(props: TicketDetailViewProps): React.ReactEleme
     ticket !== null && ticket.skillActionReason === 'blocked' && blockers.length > 0
   // 展开状态只在当前这张票上有效：换票或从返回栈重新打开时都收起。
   const [expandedRef, setExpandedRef] = React.useState<string | null>(null)
+  const [skillsExpanded, setSkillsExpanded] = React.useState(false)
   React.useEffect(() => {
     setExpandedRef(null)
+    setSkillsExpanded(false)
   }, [ref])
   const blockersExpanded = expandedRef === ref && canExpandBlockers
   // 写操作、删除与手动刷新都通过 onSnapshot 把这批新快照写回面板，阻塞项随之更新。
@@ -210,6 +215,22 @@ export function TicketDetailView(props: TicketDetailViewProps): React.ReactEleme
             onSkillAction={actions.onSkillAction}
           />
         )}
+        {ticket === null ? null : (
+          <button
+            type="button"
+            data-testid="detail-manual-skills"
+            data-hover="soft"
+            aria-expanded={skillsExpanded}
+            aria-controls="manual-skills"
+            title={t('detail.skills.moreHint')}
+            onClick={() => {
+              setSkillsExpanded(!skillsExpanded)
+            }}
+            style={HEADER_TEXT_BUTTON_STYLE}
+          >
+            {t('detail.skills.more')}
+          </button>
+        )}
         <WorktreeCreateButton
           availability={worktreeState}
           busy={worktree.busy}
@@ -233,6 +254,13 @@ export function TicketDetailView(props: TicketDetailViewProps): React.ReactEleme
         )}
         {detail?.capabilities.delete === true ? <MoreMenu onDelete={deletion.open} /> : null}
       </DetailHeader>
+      {ticket !== null && skillsExpanded ? (
+        <ManualSkillsRow
+          ticket={ticket}
+          copied={actions.copiedManual}
+          onManualSkill={actions.onManualSkill}
+        />
+      ) : null}
       {refresh.error === null ? null : (
         <div role="alert" data-testid="detail-refresh-error" style={ERROR_STYLE}>
           {t('detail.refreshFailed', { detail: errorText(refresh.error, t) })}
@@ -292,6 +320,67 @@ function RefreshButton(props: {
     >
       <RefreshIcon />
     </button>
+  )
+}
+
+/** 详情头部的「其它技能」展开行：列出手动触发的技能，点击复制带本票引用的手势。 */
+function ManualSkillsRow(props: {
+  readonly ticket: TicketSnapshot
+  /** 最近一次复制成功的 `<ref>:<skillId>`；只标记当前这张票的条目。 */
+  readonly copied: string | null
+  readonly onManualSkill: (ticket: TicketSnapshot, skill: SkillCatalogEntry) => void
+}): React.ReactElement {
+  const t = useMessages()
+  return (
+    <div
+      id="manual-skills"
+      data-testid="manual-skills"
+      aria-label={t('detail.skills.moreHint')}
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 6,
+        padding: '6px 10px',
+        borderBottom: `1px solid ${COLORS.border}`,
+      }}
+    >
+      {MANUAL_SKILLS.map((skill) => {
+        const copied = props.copied === `${props.ticket.ref}:${skill.id}`
+        const label = t('detail.skills.copy', { skill: t(skill.labelKey) })
+        return (
+          <button
+            key={skill.id}
+            type="button"
+            data-testid={`manual-skill-${skill.id}`}
+            {...(copied ? { 'data-copied': 'true' } : {})}
+            data-hover="soft"
+            aria-label={label}
+            title={label}
+            onClick={() => {
+              props.onManualSkill(props.ticket, skill)
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              border: `1px solid ${COLORS.border}`,
+              borderRadius: 6,
+              padding: '2px 8px',
+              background: 'transparent',
+              color: copied ? COLORS.success : COLORS.text,
+              cursor: 'pointer',
+              font: 'inherit',
+              fontSize: 12,
+              lineHeight: '20px',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {copied ? <CheckIcon /> : null}
+            {t(skill.labelKey)}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

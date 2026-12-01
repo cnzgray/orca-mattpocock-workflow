@@ -6,9 +6,10 @@
 import * as React from 'react'
 
 import type { SkillCommandStyle } from '../protocol/skill-command.ts'
+import type { SkillCatalogEntry } from '../protocol/skills.ts'
 import type { TicketSnapshot } from '../protocol/tracker.ts'
 import { usePromptCopy, type CopyResult, type PromptCopyState, type PromptCopy } from './injection.ts'
-import { ticketPrompt } from './prompts.ts'
+import { manualSkillPrompt, ticketPrompt } from './prompts.ts'
 import { resolveSkillCommandStyle } from './skill-command.ts'
 import type { PanelClient } from './transport.ts'
 
@@ -24,6 +25,10 @@ export interface TicketActionsState {
   readonly dismiss: () => void
   /** 复制这张票的提示词。 */
   readonly onSkillAction: (ticket: TicketSnapshot) => void
+  /** 从这张票复制一个手动技能的手势；值形如 `<ref>:<skillId>`。 */
+  readonly copiedManual: string | null
+  /** 复制一个手动技能的手势。 */
+  readonly onManualSkill: (ticket: TicketSnapshot, skill: SkillCatalogEntry) => void
   /**
    * 按当前生效的写法复制一段提示词。
    * 写法在点击时解析：用户刚开起别的客户端时，复制到手势也跟着变。
@@ -44,10 +49,12 @@ export function useTicketActions(
   client: PanelClient,
 ): TicketActionsState {
   const [copied, setCopied] = React.useState<string | null>(null)
+  const [copiedManual, setCopiedManual] = React.useState<string | null>(null)
   const { state, copy, dismiss } = usePromptCopy(port)
 
   React.useEffect(() => {
     setCopied(null)
+    setCopiedManual(null)
   }, [workspaceRoot])
 
   const copyPrompt = async (build: (style: SkillCommandStyle) => string): Promise<void> => {
@@ -65,5 +72,22 @@ export function useTicketActions(
     })()
   }
 
-  return { copied, copyState: state, copy, dismiss, onSkillAction, copyPrompt }
+  const onManualSkill = (ticket: TicketSnapshot, skill: SkillCatalogEntry): void => {
+    void (async () => {
+      const style = await resolveSkillCommandStyle(client)
+      const result = await copy(manualSkillPrompt(ticket.ref, skill.command, style))
+      setCopiedManual(result.outcome === 'copied' ? `${ticket.ref}:${skill.id}` : null)
+    })()
+  }
+
+  return {
+    copied,
+    copyState: state,
+    copy,
+    dismiss,
+    onSkillAction,
+    copiedManual,
+    onManualSkill,
+    copyPrompt,
+  }
 }

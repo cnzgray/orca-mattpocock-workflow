@@ -465,6 +465,9 @@ const ZH_CN = {
   'detail.combobox.noMore': '没有更多候选。',
   'detail.combobox.noMatch': '没有匹配的候选，回车添加“{query}”。',
   'detail.optionsFailed': '读取候选失败：{detail}',
+  'detail.skills.more': '其它技能',
+  'detail.skills.moreHint': '从这张票复制一个手动技能的手势',
+  'detail.skills.copy': '复制 {skill} 手势',
 
   // ── 头像与作者 ──────────────────────────────────────────────────────────
   'avatar.role.creator': '创建人',
@@ -491,6 +494,32 @@ const ZH_CN = {
   'skill.hint.untriaged': '没有 triage 状态标签，先按状态机分类',
   'skill.badge.aria': '{label}：{hint}',
   'skill.badge.copiedHint': '{hint}；提示词已复制',
+  'skill.catalog.triage.label': '定性',
+  'skill.catalog.triage.scenario':
+    '新票还没有去向时，按状态机判断该进需求链还是缺陷链。',
+  'skill.catalog.diagnose.label': '诊断',
+  'skill.catalog.diagnose.scenario': '缺陷根因不清楚时，先建立复现回路再定位。',
+  'skill.catalog.implement.label': '实现',
+  'skill.catalog.implement.scenario': '票已可开工，按规格实现、跑检查并提交。',
+  'skill.catalog.toSpec.label': '写规格',
+  'skill.catalog.toSpec.scenario': '需求已经讨论清楚，把结论落成可执行的规格。',
+  'skill.catalog.grillWithDocs.label': '需求访谈',
+  'skill.catalog.grillWithDocs.scenario':
+    '需求还模糊、一个会话装得下时，用问答把它问清楚。',
+  'skill.catalog.wayfinder.label': '画决策地图',
+  'skill.catalog.wayfinder.scenario': '一个会话装不下的大工作，先画出推进路线。',
+  'skill.catalog.toTickets.label': '拆票',
+  'skill.catalog.toTickets.scenario': '规格已定，把工作拆成一组可接的工单。',
+  'skill.catalog.codeReview.label': '代码评审',
+  'skill.catalog.codeReview.scenario': '实现完成，提交前按标准与规范两轴评审。',
+  'skill.catalog.pr.label': '写 PR 正文',
+  'skill.catalog.pr.scenario': '评审意见修完，写 PR 正文并推进合并。',
+  'skill.catalog.research.label': '调研',
+  'skill.catalog.research.scenario': '需要外部依据时先做调研，别凭感觉开工。',
+  'skill.catalog.codebaseDesign.label': '模块设计',
+  'skill.catalog.codebaseDesign.scenario': '落点不清时先定模块边界与接口，再写代码。',
+  'skill.catalog.prototype.label': '原型验证',
+  'skill.catalog.prototype.scenario': '先验证状态模型或交互外观，别直接改生产代码。',
   'worktree.reason.closed': '工单已关闭',
   'worktree.reason.blocked': '还有未关闭的阻塞票',
   'worktree.reason.blockedCount': '还有 {n} 张未关闭的阻塞票',
@@ -551,6 +580,12 @@ const ZH_CN = {
   'help.legend.plugin': 'mattwf- 插件命令',
   'help.legend.matt': 'matt 技能',
   'help.legend.stop': 'agent 停下，等你发下一条命令',
+  'help.tab.skills': '技能',
+  'help.skills.intro':
+    '面板只在工单上自动推荐 triage、diagnose、implement 三种动作；其余技能在你判断场景合适时手动发出。这里只列插件知道的技能，不枚举你整个技能库。',
+  'help.skills.recommended': '面板自动推荐',
+  'help.skills.manual': '手动触发',
+  'help.skills.hosted': '宿主技能，插件不校验是否安装',
   'flow.command.intakeBug.summary': '把缺陷报告写成原始工单',
   'flow.command.intakeFeature.summary': '把需求写成原始工单',
   'flow.command.triage.summary': '定性原始工单',
@@ -1068,6 +1103,9 @@ const EN = {
   'detail.combobox.noMore': 'No more suggestions.',
   'detail.combobox.noMatch': 'No matching suggestions; press Enter to add “{query}”.',
   'detail.optionsFailed': 'Failed to load suggestions: {detail}',
+  'detail.skills.more': 'More skills',
+  'detail.skills.moreHint': 'Copy a manual skill gesture for this ticket',
+  'detail.skills.copy': 'Copy the {skill} gesture',
   'avatar.role.creator': 'Creator',
   'avatar.role.commenter': 'Commenter',
   'avatar.role.assignee': 'Assignee',
@@ -1090,6 +1128,38 @@ const EN = {
   'skill.hint.untriaged': 'No triage status label; classify it with the state machine first.',
   'skill.badge.aria': '{label}: {hint}',
   'skill.badge.copiedHint': '{hint}; prompt copied',
+  'skill.catalog.triage.label': 'Triage',
+  'skill.catalog.triage.scenario':
+    'A new ticket has no home yet; classify it into the feature or bug chain.',
+  'skill.catalog.diagnose.label': 'Diagnose',
+  'skill.catalog.diagnose.scenario':
+    'The root cause is unclear; build a reproduction loop before locating it.',
+  'skill.catalog.implement.label': 'Implement',
+  'skill.catalog.implement.scenario':
+    'The ticket is ready; implement to spec, run the checks, and commit.',
+  'skill.catalog.toSpec.label': 'Write the spec',
+  'skill.catalog.toSpec.scenario': 'The requirement is settled; turn it into an executable spec.',
+  'skill.catalog.grillWithDocs.label': 'Interview',
+  'skill.catalog.grillWithDocs.scenario':
+    'The requirement is still vague and fits in one session; ask it clear.',
+  'skill.catalog.wayfinder.label': 'Decision map',
+  'skill.catalog.wayfinder.scenario': 'The work is too big for one session; map the route first.',
+  'skill.catalog.toTickets.label': 'Split tickets',
+  'skill.catalog.toTickets.scenario': 'The spec is set; split the work into ready tickets.',
+  'skill.catalog.codeReview.label': 'Code review',
+  'skill.catalog.codeReview.scenario':
+    'Implementation is done; review the change on both axes before committing.',
+  'skill.catalog.pr.label': 'Write the PR body',
+  'skill.catalog.pr.scenario': 'Review feedback is fixed; write the PR body and drive the merge.',
+  'skill.catalog.research.label': 'Research',
+  'skill.catalog.research.scenario':
+    'Gather outside evidence first instead of starting from a hunch.',
+  'skill.catalog.codebaseDesign.label': 'Codebase design',
+  'skill.catalog.codebaseDesign.scenario':
+    'The landing spot is unclear; settle module boundaries and interfaces first.',
+  'skill.catalog.prototype.label': 'Prototype',
+  'skill.catalog.prototype.scenario':
+    'Validate the state model or the UI look before touching production code.',
   'worktree.reason.closed': 'The ticket is closed',
   'worktree.reason.blocked': 'Open blockers remain',
   'worktree.reason.blockedCount': '{n} open blockers remain',
@@ -1143,6 +1213,12 @@ const EN = {
   'help.legend.plugin': 'mattwf- plugin commands',
   'help.legend.matt': 'matt skills',
   'help.legend.stop': 'The agent stops and waits for your next command',
+  'help.tab.skills': 'Skills',
+  'help.skills.intro':
+    'The panel only recommends triage, diagnose, and implement on tickets; trigger the others yourself when the scenario fits. This lists the skills the plugin knows, not your whole skill library.',
+  'help.skills.recommended': 'Recommended by the panel',
+  'help.skills.manual': 'Manual',
+  'help.skills.hosted': 'Host skill; the plugin does not check whether it is installed',
   'flow.command.intakeBug.summary': 'Write bug reports as raw tickets',
   'flow.command.intakeFeature.summary': 'Write feature requests as raw tickets',
   'flow.command.triage.summary': 'Classify raw tickets',
@@ -1347,6 +1423,7 @@ export interface MessageParams {
   'detail.combobox.unavailable': { readonly reason: string }
   'detail.combobox.noMatch': { readonly query: string }
   'detail.optionsFailed': { readonly detail: string }
+  'detail.skills.copy': { readonly skill: string }
   'avatar.label': { readonly role: string; readonly name: string }
   'author.title': { readonly name: string; readonly login: string }
   'skill.action.blocked': { readonly n: number }

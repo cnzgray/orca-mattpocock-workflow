@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { newBugPrompt, newFeaturePrompt, ticketPrompt } from './prompts.ts'
+import { manualSkillPrompt, newBugPrompt, newFeaturePrompt, ticketPrompt } from './prompts.ts'
 import type { Translate } from './i18n.ts'
 
 /** 只关心命令行的测试：把槽位原样回显成键名。 */
@@ -23,6 +23,14 @@ describe('面板提示词', () => {
 
   it('不可开工的票没有提示词', () => {
     expect(ticketPrompt({ ref: '#40', skillAction: 'none' }, 'omp')).toBeNull()
+  })
+
+  it.each([
+    ['claude', '/research #40'],
+    ['omp', '/skill:research #40'],
+    ['codex', '$research #40'],
+  ] as const)('%s 写法的手动技能手势带票号', (style, expected) => {
+    expect(manualSkillPrompt('#40', 'research', style)).toBe(expected)
   })
 
   it('入池提示词在 Claude Code 下是命令加槽位', () => {

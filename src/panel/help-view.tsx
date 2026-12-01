@@ -8,6 +8,11 @@
 import * as React from 'react'
 
 import { FLOW_COMMANDS, FLOW_DIAGRAMS, type FlowDiagram, type FlowNode } from '../protocol/flow.ts'
+import {
+  MANUAL_SKILLS,
+  RECOMMENDED_SKILLS,
+  type SkillCatalogEntry,
+} from '../protocol/skills.ts'
 import { useMessages, type Translate } from './i18n.ts'
 import {
   BUTTON_STYLE,
@@ -82,6 +87,11 @@ interface DiagramLayout {
 /** 流程图在宽面板里的最大显示宽度：约为设计尺寸的 1.2 倍，字号不再跟着面板放大。 */
 const DIAGRAM_MAX_WIDTH = 360
 
+/** 技能页签的 id：它不是流程图，但和场景共用一条页签与内容区。 */
+const SKILLS_TAB_ID = 'skills'
+const FLOW_PANEL_ID = 'flow-diagrams'
+const SKILLS_PANEL_ID = 'skill-catalog'
+
 /**
  * 流程帮助视图根组件。
  * @param props - 返回入口。
@@ -92,7 +102,10 @@ export function HelpView(props: HelpViewProps): React.ReactElement {
   const [activeId, setActiveId] = React.useState(
     props.initialDiagramId ?? FLOW_DIAGRAMS[0]?.id ?? '',
   )
-  const active = FLOW_DIAGRAMS.find((diagram) => diagram.id === activeId) ?? FLOW_DIAGRAMS[0]
+  const skillsActive = activeId === SKILLS_TAB_ID
+  const active = skillsActive
+    ? undefined
+    : (FLOW_DIAGRAMS.find((diagram) => diagram.id === activeId) ?? FLOW_DIAGRAMS[0])
 
   return (
     <div
@@ -129,15 +142,17 @@ export function HelpView(props: HelpViewProps): React.ReactElement {
           {t('help.intro')}
         </p>
         <ScenarioTabs
-          activeId={active?.id}
+          activeId={activeId}
           onSelect={(id) => {
             setActiveId(id)
           }}
         />
-        {active === undefined ? null : (
+        {skillsActive ? (
+          <SkillCatalogPanel />
+        ) : active === undefined ? null : (
           <div
-            id="flow-diagrams"
-            data-testid="flow-diagrams"
+            id={FLOW_PANEL_ID}
+            data-testid={FLOW_PANEL_ID}
             role="tabpanel"
             aria-labelledby={`flow-tab-${active.id}`}
             style={{
@@ -158,7 +173,7 @@ export function HelpView(props: HelpViewProps): React.ReactElement {
   )
 }
 
-/** 场景页签：每个场景一张图，一次只看一张。 */
+/** 场景与技能页签：每个场景一张图，最后是技能清单，一次只看一个。 */
 function ScenarioTabs(props: {
   readonly activeId: string | undefined
   readonly onSelect: (id: string) => void
@@ -180,7 +195,7 @@ function ScenarioTabs(props: {
             id={`flow-tab-${diagram.id}`}
             data-testid={`flow-tab-${diagram.id}`}
             aria-selected={selected}
-            aria-controls="flow-diagrams"
+            aria-controls={FLOW_PANEL_ID}
             data-hover="soft"
             onClick={() => {
               props.onSelect(diagram.id)
@@ -191,7 +206,112 @@ function ScenarioTabs(props: {
           </button>
         )
       })}
+      <button
+        type="button"
+        role="tab"
+        id={`flow-tab-${SKILLS_TAB_ID}`}
+        data-testid={`flow-tab-${SKILLS_TAB_ID}`}
+        aria-selected={props.activeId === SKILLS_TAB_ID}
+        aria-controls={SKILLS_PANEL_ID}
+        data-hover="soft"
+        onClick={() => {
+          props.onSelect(SKILLS_TAB_ID)
+        }}
+        style={{
+          ...CHIP_STYLE,
+          ...(props.activeId === SKILLS_TAB_ID ? CHIP_ACTIVE_STYLE : undefined),
+        }}
+      >
+        {t('help.tab.skills')}
+      </button>
     </div>
+  )
+}
+
+/** 技能页签：按「面板自动推荐」与「手动触发」两组列出技能与场景；这里只给知识，不提供复制。 */
+function SkillCatalogPanel(): React.ReactElement {
+  const t = useMessages()
+  return (
+    <div
+      id={SKILLS_PANEL_ID}
+      data-testid={SKILLS_PANEL_ID}
+      role="tabpanel"
+      aria-labelledby={`flow-tab-${SKILLS_TAB_ID}`}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 14,
+        padding: '12px 14px 14px',
+        border: `1px solid ${COLORS.border}`,
+        borderRadius: 10,
+      }}
+    >
+      <p style={{ margin: 0, color: COLORS.secondary, fontSize: 12, lineHeight: 1.6 }}>
+        {t('help.skills.intro')}
+      </p>
+      <SkillGroup title={t('help.skills.recommended')} skills={RECOMMENDED_SKILLS} />
+      <SkillGroup title={t('help.skills.manual')} skills={MANUAL_SKILLS} />
+    </div>
+  )
+}
+
+/** 技能清单的一组条目：显示名、命令名、场景，宿主技能再加一句安装说明。 */
+function SkillGroup(props: {
+  readonly title: string
+  readonly skills: readonly SkillCatalogEntry[]
+}): React.ReactElement {
+  const t = useMessages()
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <h3 style={{ margin: 0, fontSize: 12, fontWeight: 600, color: COLORS.secondary }}>
+        {props.title}
+      </h3>
+      <ul
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+          margin: 0,
+          padding: 0,
+          listStyle: 'none',
+        }}
+      >
+        {props.skills.map((skill) => (
+          <li key={skill.id} data-testid={`skill-entry-${skill.id}`}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'baseline',
+                flexWrap: 'wrap',
+                gap: 6,
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.text }}>
+                {t(skill.labelKey)}
+              </span>
+              <code style={{ fontFamily: MONO_FONT, fontSize: 11, color: COLORS.secondary }}>
+                {skill.command}
+              </code>
+              {skill.hosted ? (
+                <span style={{ fontSize: 11, color: COLORS.tertiary }}>
+                  {t('help.skills.hosted')}
+                </span>
+              ) : null}
+            </div>
+            <p
+              style={{
+                margin: '2px 0 0',
+                color: COLORS.secondary,
+                fontSize: 12,
+                lineHeight: 1.6,
+              }}
+            >
+              {t(skill.scenarioKey)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

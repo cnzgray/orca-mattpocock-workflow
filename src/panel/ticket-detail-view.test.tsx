@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MESSAGES } from '../protocol/i18n.ts'
+import { MANUAL_SKILLS } from '../protocol/skills.ts'
 import type { RpcResult, TicketDetail } from '../protocol/tracker.ts'
 import {
   button,
@@ -40,6 +41,7 @@ interface DetailClientOptions {
   readonly getOptions?: PanelClient['getOptions']
   readonly updateTicket?: PanelClient['updateTicket']
   readonly deleteTicket?: PanelClient['deleteTicket']
+  readonly skillCommand?: PanelClient['skillCommand']
 }
 
 /** 只实现详情视图会走到的入口；其余方法不会被调用。 */
@@ -50,6 +52,9 @@ function clientWith(options: DetailClientOptions = {}): PanelClient {
     getOptions: options.getOptions ?? (async () => ok({ labels: [], assignees: [] })),
     updateTicket: options.updateTicket ?? (async () => ok({ applied: true })),
     deleteTicket: options.deleteTicket ?? (async () => ok({ deleted: true })),
+    skillCommand:
+      options.skillCommand ??
+      (async () => ok({ style: 'claude' as const, source: 'default' as const })),
   } as unknown as PanelClient
 }
 
@@ -284,5 +289,53 @@ describe('工单详情刷新按钮', () => {
     expect(mustFind('detail-title').textContent).toBe('新票')
     expect(document.body.textContent).not.toContain('过期结果')
     expect(button('detail-refresh').disabled).toBe(false)
+  })
+})
+
+describe('工单详情的手动技能入口', () => {
+  it('展开后列出手动技能，点击复制带票号与当前写法的手势', async () => {
+    const copied: string[] = []
+    const copy = vi.fn(async (text: string) => {
+      copied.push(text)
+      return { outcome: 'copied' as const, reason: null }
+    })
+    const skillCommand = vi.fn(async () =>
+      ok({ style: 'omp' as const, source: 'setting' as const }),
+    )
+    await render(view(clientWith({ skillCommand }), { copy: { canCopy: true, copy } }))
+
+    expect(find('manual-skills')).toBeNull()
+
+    await click(button('detail-manual-skills'))
+    expect(button('detail-manual-skills').getAttribute('aria-expanded')).toBe('true')
+    for (const skill of MANUAL_SKILLS) {
+      expect(find(`manual-skill-${skill.id}`), skill.id).not.toBeNull()
+    }
+
+    await click(button('manual-skill-research'))
+    expect(copied).toEqual(['/skill:research #18'])
+    expect(button('manual-skill-research').getAttribute('data-copied')).toBe('true')
+  })
+
+  it.each([
+    ['claude', '/research #18'],
+    ['omp', '/skill:research #18'],
+    ['codex', '$research #18'],
+  ] as const)('%s 写法下手动技能手势带票号', async (style, expected) => {
+    const copied: string[] = []
+    const copy = vi.fn(async (text: string) => {
+      copied.push(text)
+      return { outcome: 'copied' as const, reason: null }
+    })
+    await render(
+      view(
+        clientWith({ skillCommand: async () => ok({ style, source: 'setting' as const }) }),
+        { copy: { canCopy: true, copy } },
+      ),
+    )
+
+    await click(button('detail-manual-skills'))
+    await click(button('manual-skill-research'))
+    expect(copied).toEqual([expected])
   })
 })

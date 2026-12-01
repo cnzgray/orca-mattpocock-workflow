@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { FLOW_COMMANDS, FLOW_DIAGRAMS, type FlowCommandId } from '../protocol/flow.ts'
 import { MESSAGES } from '../protocol/i18n.ts'
+import { MANUAL_SKILLS, RECOMMENDED_SKILLS } from '../protocol/skills.ts'
 import { HelpView } from './help-view.tsx'
 
 /** 默认 context 是中文，测试按中文目录断言。 */
@@ -38,7 +39,7 @@ describe('流程帮助', () => {
     const first = FLOW_DIAGRAMS[0]
     if (first === undefined) throw new Error('流程定义里没有图')
 
-    expect(count(markup, 'data-testid="flow-tab-')).toBe(FLOW_DIAGRAMS.length)
+    expect(count(markup, 'data-testid="flow-tab-')).toBe(FLOW_DIAGRAMS.length + 1)
     expect(markup).toContain(`aria-label="${ZH[first.titleKey]}"`)
     expect(markup).toContain(`data-testid="flow-tab-${first.id}" aria-selected="true"`)
   })
@@ -100,5 +101,32 @@ describe('流程帮助', () => {
     )
 
     expect([...shown].sort()).toEqual(Object.keys(FLOW_COMMANDS).sort())
+  })
+
+  it('技能页签按自动推荐与手动触发分组列出场景说明', () => {
+    const markup = render('skills')
+
+    expect(markup).toContain('data-testid="flow-tab-skills" aria-selected="true"')
+    expect(markup).toContain('data-testid="skill-catalog"')
+    expect(markup).toContain(ZH['help.skills.recommended'])
+    expect(markup).toContain(ZH['help.skills.manual'])
+
+    for (const skill of [...RECOMMENDED_SKILLS, ...MANUAL_SKILLS]) {
+      expect(markup).toContain(`data-testid="skill-entry-${skill.id}"`)
+      expect(markup).toContain(skill.command)
+      expect(markup).toContain(ZH[skill.labelKey])
+      expect(markup).toContain(ZH[skill.scenarioKey])
+    }
+
+    expect(markup).toContain(ZH['help.skills.hosted'])
+    expect(markup).not.toContain('data-testid="flow-diagrams"')
+    expect(count(markup, 'role="img"')).toBe(0)
+  })
+
+  it('技能页签只给知识，不提供复制按钮', () => {
+    const markup = render('skills')
+    const start = markup.indexOf('data-testid="skill-catalog"')
+    expect(start).toBeGreaterThan(-1)
+    expect(markup.slice(start)).not.toContain('<button')
   })
 })
