@@ -22,6 +22,7 @@ import { FolderIcon, PeopleIcon, PlusIcon, RefreshIcon } from './icons.tsx'
 import type { PromptCopy } from './injection.ts'
 import type { PromptInjection } from './prompt-injection.ts'
 import { LayoutToggle } from './layout-toggle.tsx'
+import { SegmentedGroup } from './segmented-control.tsx'
 import { newBugPrompt, newFeaturePrompt } from './prompts.ts'
 import { PromptCopyArea } from './prompt-copy.tsx'
 import { formatRelativeTime } from './relative-time.ts'
@@ -401,18 +402,19 @@ function TicketRows(props: {
             onOpenChange={setSearchOpen}
           />
           {searchOpen ? null : (
-            <RowDisplayControl
-              fields={props.rowFields}
-              assigneesAvailable={props.snapshot.backend !== 'markdown'}
-              onToggleField={props.onToggleRowField}
-            />
-          )}
-          {searchOpen ? null : (
-            <LayoutToggle
-              layout={props.layout}
-              hierarchy={props.hierarchy}
-              onLayout={props.onLayout}
-            />
+            // 行内显示与布局同属视图偏好：同处一个分组，共用一段外框。
+            <SegmentedGroup label={t('tickets.layoutGroup')}>
+              <RowDisplayControl
+                fields={props.rowFields}
+                assigneesAvailable={props.snapshot.backend !== 'markdown'}
+                onToggleField={props.onToggleRowField}
+              />
+              <LayoutToggle
+                layout={props.layout}
+                hierarchy={props.hierarchy}
+                onLayout={props.onLayout}
+              />
+            </SegmentedGroup>
           )}
         </div>
       </div>

@@ -7,13 +7,12 @@ import * as React from 'react'
 import type { MessageId } from '../protocol/i18n.ts'
 import { useMessages } from './i18n.ts'
 import { CheckIcon, DisplaySettingsIcon } from './icons.tsx'
-import { COLORS } from './task-panel-styles.ts'
+import { SegmentedButton } from './segmented-control.tsx'
 import {
   ROW_DISPLAY_CHECK_OFF_STYLE,
   ROW_DISPLAY_CHECK_STYLE,
   ROW_DISPLAY_ITEM_STYLE,
   ROW_DISPLAY_MENU_STYLE,
-  ROW_DISPLAY_TRIGGER_STYLE,
   ROW_DISPLAY_WRAPPER_STYLE,
 } from './ticket-row-styles.ts'
 import type { RowField, RowFields } from './view-preference.ts'
@@ -72,24 +71,17 @@ export function RowDisplayControl(props: RowDisplayControlProps): React.ReactEle
 
   return (
     <div ref={wrapper} style={ROW_DISPLAY_WRAPPER_STYLE}>
-      <button
+      <SegmentedButton
         ref={trigger}
-        type="button"
-        data-testid="display-settings"
-        data-hover="soft"
-        aria-expanded={open}
-        aria-label={t('tickets.row.trigger')}
-        title={t('tickets.row.trigger')}
+        testId="display-settings"
+        label={t('tickets.row.trigger')}
+        expanded={open}
         onClick={() => {
           setOpen((value) => !value)
         }}
-        style={{
-          ...ROW_DISPLAY_TRIGGER_STYLE,
-          ...(open ? { background: COLORS.surfaceActive, color: COLORS.text } : undefined),
-        }}
       >
         <DisplaySettingsIcon />
-      </button>
+      </SegmentedButton>
       {open ? (
         <div
           role="group"

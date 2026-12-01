@@ -5,10 +5,22 @@
 import type { CSSProperties } from 'react'
 
 import { COLORS } from './task-panel-styles.ts'
-import { ROW_DISPLAY_TRIGGER_STYLE } from './ticket-row-styles.ts'
 
-/** 放大镜入口：与行内显示按钮同高同宽。 */
-export const SEARCH_TRIGGER_STYLE: CSSProperties = ROW_DISPLAY_TRIGGER_STYLE
+/** 放大镜入口：独立的凸起图标按钮，和「已加载」行的控件同高。 */
+export const SEARCH_TRIGGER_STYLE: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  boxSizing: 'border-box',
+  height: 26,
+  border: `1px solid ${COLORS.border}`,
+  borderRadius: 6,
+  padding: '0 6px',
+  color: COLORS.secondary,
+  background: COLORS.surfaceRaised,
+  cursor: 'pointer',
+  font: 'inherit',
+}
 
 /** 入口槽：收起时只占一个图标位。 */
 export const SEARCH_WRAPPER_STYLE: CSSProperties = {

@@ -1,6 +1,6 @@
 /**
  * 工单行相关的样式：元信息徽标、创建人、相对时间、分配人，
- * 以及工具栏「行内显示」浮层。从 task-panel-styles 拆出来，避免面板样式文件过长；
+ * 以及「已加载」行里的「行内显示」浮层。从 task-panel-styles 拆出来，避免面板样式文件过长；
  * 颜色都走宿主主题变量。
  */
 import type { CSSProperties } from 'react'
@@ -122,23 +122,6 @@ export const ASSIGNEE_MORE_STYLE: CSSProperties = {
   lineHeight: '18px',
   whiteSpace: 'nowrap',
   cursor: 'default',
-}
-
-/** 工具栏里的「行内显示」入口：和排序下拉同高，图标不占工具栏宽度。 */
-export const ROW_DISPLAY_TRIGGER_STYLE: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  boxSizing: 'border-box',
-  height: 26,
-  border: `1px solid ${COLORS.border}`,
-  borderRadius: 6,
-  padding: '0 6px',
-  color: COLORS.secondary,
-  background: COLORS.surfaceRaised,
-  cursor: 'pointer',
-  font: 'inherit',
-  lineHeight: '20px',
 }
 
 /** 图标按钮与浮层共用定位上下文。 */
