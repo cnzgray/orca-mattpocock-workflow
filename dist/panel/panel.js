@@ -1364,7 +1364,7 @@
           return dispatcher;
         }
         "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart(Error());
-        var React43 = require_react(), Internals = {
+        var React41 = require_react(), Internals = {
           d: {
             f: noop,
             r: function() {
@@ -1382,7 +1382,7 @@
           },
           p: 0,
           findDOMNode: null
-        }, REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), REACT_OPTIMISTIC_KEY = /* @__PURE__ */ Symbol.for("react.optimistic_key"), ReactSharedInternals = React43.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+        }, REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), REACT_OPTIMISTIC_KEY = /* @__PURE__ */ Symbol.for("react.optimistic_key"), ReactSharedInternals = React41.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
         "function" === typeof Map && null != Map.prototype && "function" === typeof Map.prototype.forEach && "function" === typeof Set && null != Set.prototype && "function" === typeof Set.prototype.clear && "function" === typeof Set.prototype.forEach || console.error(
           "React depends on Map and Set built-in types. Make sure that you load a polyfill in older browsers. https://reactjs.org/link/react-polyfills"
         );
@@ -3068,7 +3068,7 @@
           node.defaultValue !== "" + value && (node.defaultValue = "" + value);
         }
         function validateOptionProps(element, props) {
-          null == props.value && ("object" === typeof props.children && null !== props.children ? React43.Children.forEach(props.children, function(child) {
+          null == props.value && ("object" === typeof props.children && null !== props.children ? React41.Children.forEach(props.children, function(child) {
             null == child || "string" === typeof child || "number" === typeof child || "bigint" === typeof child || didWarnInvalidChild || (didWarnInvalidChild = true, console.error(
               "Cannot infer the option value of complex children. Pass a `value` prop or use a plain string as children to <option>."
             ));
@@ -20216,11 +20216,11 @@
           ));
         }
         "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart(Error());
-        var Scheduler = require_scheduler(), React43 = require_react(), ReactDOM = require_react_dom(), searchTarget = null, searchBoundary = null, assign = Object.assign, REACT_LEGACY_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.element"), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy");
+        var Scheduler = require_scheduler(), React41 = require_react(), ReactDOM = require_react_dom(), searchTarget = null, searchBoundary = null, assign = Object.assign, REACT_LEGACY_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.element"), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy");
         /* @__PURE__ */ Symbol.for("react.scope");
         var REACT_ACTIVITY_TYPE = /* @__PURE__ */ Symbol.for("react.activity"), REACT_LEGACY_HIDDEN_TYPE = /* @__PURE__ */ Symbol.for("react.legacy_hidden");
         /* @__PURE__ */ Symbol.for("react.tracing_marker");
-        var REACT_MEMO_CACHE_SENTINEL = /* @__PURE__ */ Symbol.for("react.memo_cache_sentinel"), REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), MAYBE_ITERATOR_SYMBOL = Symbol.iterator, REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), isArrayImpl = Array.isArray, ReactSharedInternals = React43.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, NotPending = Object.freeze({
+        var REACT_MEMO_CACHE_SENTINEL = /* @__PURE__ */ Symbol.for("react.memo_cache_sentinel"), REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition"), REACT_RECOVERABLE_TYPE = /* @__PURE__ */ Symbol.for("react.recoverable"), MAYBE_ITERATOR_SYMBOL = Symbol.iterator, REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), isArrayImpl = Array.isArray, ReactSharedInternals = React41.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, NotPending = Object.freeze({
           pending: false,
           data: null,
           method: null,
@@ -23412,7 +23412,7 @@
           }
         };
         (function() {
-          var isomorphicReactPackageVersion = React43.version;
+          var isomorphicReactPackageVersion = React41.version;
           if ("19.3.1" !== isomorphicReactPackageVersion)
             throw Error(
               'Incompatible React versions: The "react" and "react-dom" packages must have the exact same version. Instead got:\n  - react:      ' + (isomorphicReactPackageVersion + "\n  - react-dom:  19.3.1\nLearn more: https://react.dev/warnings/version-mismatch")
@@ -23768,18 +23768,18 @@
         function isValidElement(object) {
           return "object" === typeof object && null !== object && object.$$typeof === REACT_ELEMENT_TYPE;
         }
-        var React43 = require_react(), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy"), REACT_ACTIVITY_TYPE = /* @__PURE__ */ Symbol.for("react.activity"), REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition"), REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), ReactSharedInternals = React43.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, hasOwnProperty = Object.prototype.hasOwnProperty, isArrayImpl = Array.isArray, createTask = console.createTask ? console.createTask : function() {
+        var React41 = require_react(), REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = /* @__PURE__ */ Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = /* @__PURE__ */ Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = /* @__PURE__ */ Symbol.for("react.profiler"), REACT_CONSUMER_TYPE = /* @__PURE__ */ Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = /* @__PURE__ */ Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = /* @__PURE__ */ Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = /* @__PURE__ */ Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = /* @__PURE__ */ Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = /* @__PURE__ */ Symbol.for("react.memo"), REACT_LAZY_TYPE = /* @__PURE__ */ Symbol.for("react.lazy"), REACT_ACTIVITY_TYPE = /* @__PURE__ */ Symbol.for("react.activity"), REACT_VIEW_TRANSITION_TYPE = /* @__PURE__ */ Symbol.for("react.view_transition"), REACT_CLIENT_REFERENCE = /* @__PURE__ */ Symbol.for("react.client.reference"), ReactSharedInternals = React41.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, hasOwnProperty = Object.prototype.hasOwnProperty, isArrayImpl = Array.isArray, createTask = console.createTask ? console.createTask : function() {
           return null;
         };
-        React43 = {
+        React41 = {
           react_stack_bottom_frame: function(callStackForError) {
             return callStackForError();
           }
         };
         var specialPropKeyWarningShown;
         var didWarnAboutElementRef = {};
-        var unknownOwnerDebugStack = React43.react_stack_bottom_frame.bind(
-          React43,
+        var unknownOwnerDebugStack = React41.react_stack_bottom_frame.bind(
+          React41,
           UnknownOwner
         )();
         var unknownOwnerDebugTask = createTask(getTaskName(UnknownOwner));
@@ -23836,7 +23836,7 @@
   });
 
   // src/panel/main.tsx
-  var React42 = __toESM(require_react(), 1);
+  var React40 = __toESM(require_react(), 1);
   var import_client = __toESM(require_client(), 1);
 
   // src/panel/avatar-source.ts
@@ -24454,27 +24454,17 @@
     "help.legend.plugin": "mattwf- \u63D2\u4EF6\u547D\u4EE4",
     "help.legend.matt": "matt \u6280\u80FD",
     "help.legend.stop": "agent \u505C\u4E0B\uFF0C\u7B49\u4F60\u53D1\u4E0B\u4E00\u6761\u547D\u4EE4",
-    // ── 手动技能与提示词注入 ────────────────────────────────────────────────
+    // ── 手动技能 ──────────────────────────────────────────────────────────
     "manualSkill.title": "\u624B\u52A8\u6280\u80FD\uFF08\u4E0D\u81EA\u52A8\u63A8\u8350\uFF09",
-    "manualSkill.help.intro": "\u9762\u677F\u53EA\u5728\u80FD\u4ECE\u6807\u7B7E\u6216\u9636\u6BB5\u63A8\u5BFC\u65F6\u63A8\u8350\u6280\u80FD\u3002\u4E0B\u9762\u8FD9\u4E9B\u53D6\u51B3\u4E8E\u5F53\u524D\u95EE\u9898\uFF0C\u7531\u4F60\u51B3\u5B9A\u4F55\u65F6\u89E6\u53D1\uFF1B\u5728\u5DE5\u5355\u884C\u6216\u5DE5\u5355\u8BE6\u60C5\u5934\u90E8\u7684\u300C\u624B\u52A8\u6280\u80FD\u300D\u83DC\u5355\u91CC\u9009\u4E00\u9879\uFF1A\u5DE6\u4FA7\u628A\u624B\u52BF\u548C\u5DE5\u5355\u5F15\u7528\u586B\u8FDB\u5F53\u524D\u4F1A\u8BDD\uFF0C\u53F3\u4FA7\u7528\u540C\u4E00\u6BB5\u63D0\u793A\u8BCD\u5F00\u65B0\u4F1A\u8BDD\u3002",
+    "manualSkill.help.intro": "\u9762\u677F\u53EA\u5728\u80FD\u4ECE\u6807\u7B7E\u6216\u9636\u6BB5\u63A8\u5BFC\u65F6\u63A8\u8350\u6280\u80FD\u3002\u4E0B\u9762\u8FD9\u4E9B\u53D6\u51B3\u4E8E\u5F53\u524D\u95EE\u9898\uFF0C\u7531\u4F60\u51B3\u5B9A\u4F55\u65F6\u89E6\u53D1\uFF1B\u5728\u5DE5\u5355\u884C\u6216\u5DE5\u5355\u8BE6\u60C5\u5934\u90E8\u7684\u300C\u624B\u52A8\u6280\u80FD\u300D\u83DC\u5355\u91CC\u9009\u4E00\u9879\uFF0C\u628A\u624B\u52BF\u548C\u5DE5\u5355\u5F15\u7528\u590D\u5236\u5230\u526A\u8D34\u677F\uFF0C\u518D\u7C98\u5230\u4F60\u8981\u7528\u7684\u4F1A\u8BDD\u91CC\u3002",
     "manualSkill.research": "\u9700\u8981\u5916\u90E8\u4F9D\u636E\uFF08\u5B98\u65B9\u6587\u6863\u3001API \u884C\u4E3A\u3001\u540C\u7C7B\u5B9E\u73B0\uFF09\u624D\u80FD\u51B3\u5B9A\u505A\u6CD5\u65F6\uFF0C\u5148\u67E5\u8BC1\u5E76\u628A\u5E26\u51FA\u5904\u7684\u7ED3\u8BBA\u6574\u7406\u6210\u4ED3\u5E93\u91CC\u7684 Markdown\u3002",
     "manualSkill.codebaseDesign": "\u5B9E\u73B0\u524D\u8981\u5B9A\u6A21\u5757\u843D\u70B9\u3001\u63A5\u53E3\u5F62\u72B6\u6216 seam \u65F6\uFF0C\u5148\u7528\u6DF1\u6A21\u5757\u8BCD\u6C47\u628A\u8BBE\u8BA1\u8BB2\u6E05\u695A\uFF0C\u518D\u52A8\u624B\u3002",
     "manualSkill.prototype": "\u72B6\u6001\u6A21\u578B\u3001\u4E1A\u52A1\u903B\u8F91\u6216\u4EA4\u4E92\u5916\u89C2\u5728\u7EB8\u4E0A\u5B9A\u4E0D\u4E0B\u6765\u65F6\uFF0C\u5148\u5199\u4E00\u4E2A\u53EF\u4E22\u5F03\u7684\u539F\u578B\uFF0C\u7528\u4E00\u4E2A\u80FD\u8FD0\u884C\u6216\u80FD\u770B\u89C1\u7684\u7B54\u6848\u518D\u8BA8\u8BBA\u3002",
-    "manualSkill.fill": "\u586B\u5165\u5F53\u524D\u4F1A\u8BDD\uFF1A{prompt}",
-    "manualSkill.newSession": "\u5728\u65B0\u4F1A\u8BDD\u4E2D\u586B\u5165\uFF1A{prompt}",
+    "manualSkill.copy": "\u590D\u5236\u5230\u526A\u8D34\u677F\uFF1A{prompt}",
+    "manualSkill.copiedTitle": "\u5DF2\u590D\u5236\uFF1A{prompt}",
     "manualSkill.label": "\u624B\u52A8\u6280\u80FD",
     "manualSkill.menuHint": "\u6309\u5F53\u524D\u95EE\u9898\u9009\u62E9",
-    "manualSkill.triggerHint": "\u9762\u677F\u4E0D\u81EA\u52A8\u63A8\u8350\uFF1B\u6309\u5F53\u524D\u95EE\u9898\u9009\u62E9\u8981\u586B\u5165\u7684\u6280\u80FD\u624B\u52BF",
-    "injection.noNewSession": "\u5BBF\u4E3B\u672A\u63D0\u4F9B\u65B0\u5EFA\u4F1A\u8BDD\u80FD\u529B",
-    "injection.disabledHint": "{title}\uFF08{reason}\uFF09",
-    "injection.filled": "\u63D0\u793A\u8BCD\u5DF2\u586B\u5165\u5F53\u524D\u4F1A\u8BDD\u7684\u8F93\u5165\u6846\u3002",
-    "injection.requested": "\u5DF2\u8BF7\u6C42\u5728\u65B0\u4F1A\u8BDD\u586B\u5165\u63D0\u793A\u8BCD\uFF0C\u8BF7\u5230\u65B0\u4F1A\u8BDD\u786E\u8BA4\u540E\u53D1\u9001\u3002",
-    "injection.unavailableNewSession": "{reason}\uFF0C\u672A\u80FD\u5F00\u542F\u65B0\u4F1A\u8BDD\u3002",
-    "injection.unavailableCurrent": "\u6CA1\u6709\u627E\u5230\u5F53\u524D\u4F1A\u8BDD\u7684\u8F93\u5165\u6846\uFF0C\u672A\u80FD\u586B\u5165\u63D0\u793A\u8BCD\u3002",
-    "injection.filledShort": "\u63D0\u793A\u8BCD\u5DF2\u586B\u5165\u8F93\u5165\u6846",
-    "injection.noSessionShort": "\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u4F1A\u8BDD\uFF0C\u65E0\u6CD5\u586B\u5165\u63D0\u793A\u8BCD",
-    "injection.footerNewSession": "\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u4F1A\u8BDD\uFF0C\u65E0\u6CD5\u586B\u5165\u5F53\u524D\u4F1A\u8BDD\uFF1B\u53EF\u4EE5\u7528\u5C0F\u7BAD\u5934\u5F00\u65B0\u4F1A\u8BDD\u3002",
-    "injection.footerUnavailable": "\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u4F1A\u8BDD\uFF0C\u63D0\u793A\u8BCD\u65E0\u6CD5\u586B\u5165\u8F93\u5165\u6846\u3002",
+    "manualSkill.triggerHint": "\u9762\u677F\u4E0D\u81EA\u52A8\u63A8\u8350\uFF1B\u6309\u5F53\u524D\u95EE\u9898\u9009\u62E9\u8981\u590D\u5236\u7684\u6280\u80FD\u624B\u52BF",
     "flow.command.intakeBug.summary": "\u628A\u7F3A\u9677\u62A5\u544A\u5199\u6210\u539F\u59CB\u5DE5\u5355",
     "flow.command.intakeFeature.summary": "\u628A\u9700\u6C42\u5199\u6210\u539F\u59CB\u5DE5\u5355",
     "flow.command.triage.summary": "\u5B9A\u6027\u539F\u59CB\u5DE5\u5355",
@@ -25013,27 +25003,17 @@
     "help.legend.plugin": "mattwf- plugin commands",
     "help.legend.matt": "matt skills",
     "help.legend.stop": "The agent stops and waits for your next command",
-    // ── Manual skills and prompt injection ──────────────────────────────────
+    // ── Manual skills ──────────────────────────────────────────────────────
     "manualSkill.title": "Manual skills (not auto-recommended)",
-    "manualSkill.help.intro": 'The panel only recommends skills it can derive from labels or phases. The ones below depend on the question at hand; you decide when to reach for them. Pick one from the "Manual skills" menu in a row or in the ticket detail header: the left fills the gesture plus ticket reference into the current session; the right starts a new session with the same prompt.',
+    "manualSkill.help.intro": 'The panel only recommends skills it can derive from labels or phases. The ones below depend on the question at hand; you decide when to reach for them. Pick one from the "Manual skills" menu in a row or in the ticket detail header: the gesture plus ticket reference is copied to the clipboard for you to paste into whichever session you are using.',
     "manualSkill.research": "When the decision needs outside evidence (official docs, API behavior, a comparable implementation), research first and keep the cited findings as Markdown in the repo.",
     "manualSkill.codebaseDesign": "When module placement, interface shape or a seam has to be settled before implementing, design it with the deep-module vocabulary first.",
     "manualSkill.prototype": "When a state model, business logic or UI cannot be settled on paper, build a throwaway prototype for an answer you can run or see.",
-    "manualSkill.fill": "Fill into the current session: {prompt}",
-    "manualSkill.newSession": "Fill into a new session: {prompt}",
+    "manualSkill.copy": "Copy to clipboard: {prompt}",
+    "manualSkill.copiedTitle": "Copied: {prompt}",
     "manualSkill.label": "Manual skills",
     "manualSkill.menuHint": "Pick by the question",
-    "manualSkill.triggerHint": "Not auto-recommended; pick the skill gesture that fits the question",
-    "injection.noNewSession": "The host does not provide new-session creation",
-    "injection.disabledHint": "{title} ({reason})",
-    "injection.filled": "Prompt filled into the current session.",
-    "injection.requested": "Requested to fill the prompt in a new session; confirm and send it there.",
-    "injection.unavailableNewSession": "{reason}; could not start a new session.",
-    "injection.unavailableCurrent": "Could not find the current session input; prompt not filled.",
-    "injection.filledShort": "Prompt filled into the input",
-    "injection.noSessionShort": "No usable session; cannot fill the prompt",
-    "injection.footerNewSession": "No usable session; cannot fill the current session. Use the arrow to start a new session.",
-    "injection.footerUnavailable": "No usable session; the prompt cannot be filled.",
+    "manualSkill.triggerHint": "Not auto-recommended; pick the skill gesture to copy",
     "flow.command.intakeBug.summary": "Write bug reports as raw tickets",
     "flow.command.intakeFeature.summary": "Write feature requests as raw tickets",
     "flow.command.triage.summary": "Classify raw tickets",
@@ -25280,10 +25260,6 @@
     return { state, copy, showManual, dismiss };
   }
 
-  // src/protocol/injection.ts
-  var INJECTION_CAPABILITIES_METHOD = "prompt.injection";
-  var INJECTION_APPLY_METHOD = "prompt.inject";
-
   // src/protocol/skill-command.ts
   var SKILL_COMMAND_STYLES = ["claude", "omp", "codex"];
   var SKILL_COMMAND_PREFIX = {
@@ -25447,9 +25423,7 @@
         const params = { url };
         return call(request, AVATAR_READ_METHOD, params, isAvatarReadResult);
       },
-      skillCommand: () => call(request, SKILL_COMMAND_METHOD, {}, isSkillCommandResolutionResult),
-      injectionCapabilities: () => call(request, INJECTION_CAPABILITIES_METHOD, {}, isInjectionCapabilitiesResult),
-      injectPrompt: (params) => call(request, INJECTION_APPLY_METHOD, params, isInjectPromptResult)
+      skillCommand: () => call(request, SKILL_COMMAND_METHOD, {}, isSkillCommandResolutionResult)
     };
   }
   function installSkills(request = defaultRequest) {
@@ -25498,20 +25472,6 @@
   }
   function isSnapshotResult(value) {
     return isRpcResult(value, isWorkspaceSnapshot);
-  }
-  function isInjectionCapabilitiesResult(value) {
-    return isRpcResult(value, (payload) => {
-      if (typeof payload !== "object" || payload === null) return false;
-      return "canInjectCurrent" in payload && typeof payload.canInjectCurrent === "boolean" && "canStartNewSession" in payload && typeof payload.canStartNewSession === "boolean";
-    });
-  }
-  function isInjectPromptResult(value) {
-    return isRpcResult(value, (payload) => {
-      if (typeof payload !== "object" || payload === null) return false;
-      if (!("outcome" in payload)) return false;
-      const outcome = payload.outcome;
-      return outcome === "filled" || outcome === "unavailable" || outcome === "requested";
-    });
   }
   function isSnapshotRefreshResult(value) {
     return isRpcResult(value, isRefreshPayload);
@@ -25794,7 +25754,7 @@
   }
 
   // src/panel/task-panel.tsx
-  var React40 = __toESM(require_react(), 1);
+  var React38 = __toESM(require_react(), 1);
 
   // src/panel/detail-navigation.ts
   var React3 = __toESM(require_react(), 1);
@@ -28260,54 +28220,6 @@ ${MARKDOWN_SHEET}
       )
     ] });
   }
-  function InsertDraftIcon() {
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("svg", { width: "12", height: "12", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", style: { flex: "none" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-        "path",
-        {
-          d: "M2.3 8h7.3M7.1 5.3 9.9 8 7.1 10.7",
-          stroke: "currentColor",
-          strokeWidth: "1.5",
-          strokeLinecap: "round",
-          strokeLinejoin: "round"
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-        "path",
-        {
-          d: "M12.2 2.9h1.7v10.2h-1.7",
-          stroke: "currentColor",
-          strokeWidth: "1.4",
-          strokeLinecap: "round",
-          strokeLinejoin: "round"
-        }
-      )
-    ] });
-  }
-  function NewSessionIcon() {
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("svg", { width: "11", height: "11", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", style: { flex: "none" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-        "path",
-        {
-          d: "M9.6 3.2h3.2v3.2M12.8 3.2 7.4 8.6",
-          stroke: "currentColor",
-          strokeWidth: "1.5",
-          strokeLinecap: "round",
-          strokeLinejoin: "round"
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-        "path",
-        {
-          d: "M11.6 9.6v2.3a1.1 1.1 0 0 1-1.1 1.1H4.1A1.1 1.1 0 0 1 3 11.9V5.5a1.1 1.1 0 0 1 1.1-1.1h2.3",
-          stroke: "currentColor",
-          strokeWidth: "1.4",
-          strokeLinecap: "round",
-          strokeLinejoin: "round"
-        }
-      )
-    ] });
-  }
   function ChevronDownIcon() {
     return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("svg", { width: "10", height: "10", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", style: { flex: "none" }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
       "path",
@@ -28433,41 +28345,20 @@ ${MARKDOWN_SHEET}
     fontSize: 11,
     lineHeight: 1.4
   };
-  var MENU_ITEM_GROUP_STYLE = {
-    display: "flex",
-    alignItems: "stretch",
-    width: "100%",
-    boxSizing: "border-box",
-    border: `1px solid var(--manual-skill-item-border, ${COLORS.border})`,
-    borderRadius: 8,
-    background: "var(--manual-skill-item-bg, transparent)"
-  };
-  var MENU_ITEM_ACTION_STYLE = {
+  var MENU_ITEM_STYLE = {
     display: "flex",
     alignItems: "center",
     gap: 8,
-    flex: 1,
-    minWidth: 0,
+    width: "100%",
+    boxSizing: "border-box",
     padding: "7px 9px",
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderRadius: 8,
     color: COLORS.text,
-    background: "transparent",
-    border: 0,
     cursor: "pointer",
     font: "inherit",
     textAlign: "left"
-  };
-  var MENU_ITEM_NEW_STYLE = {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    flex: "none",
-    width: 34,
-    padding: 0,
-    color: COLORS.text,
-    background: "transparent",
-    border: 0,
-    borderLeft: `1px solid var(--manual-skill-item-border, ${COLORS.border})`,
-    cursor: "pointer"
   };
   var MENU_ITEM_TEXT_STYLE = {
     display: "flex",
@@ -28490,16 +28381,7 @@ ${MARKDOWN_SHEET}
   var MENU_ITEM_ICON_STYLE = {
     display: "inline-flex",
     flex: "none",
-    color: `var(--manual-skill-item-icon, ${COLORS.tertiary})`,
-    transform: "var(--manual-skill-item-icon-transform, none)"
-  };
-  var MENU_FOOTER_STYLE = {
-    margin: "2px 0 0",
-    padding: "5px 7px 2px",
-    borderTop: `1px solid ${COLORS.border}`,
-    color: COLORS.tertiary,
-    fontSize: 11,
-    lineHeight: 1.45
+    color: COLORS.tertiary
   };
   function ManualSkillsHelp() {
     const t = useMessages();
@@ -28557,7 +28439,6 @@ ${MARKDOWN_SHEET}
               "aria-controls": open ? menuId : void 0,
               onClick: () => {
                 if (!open) {
-                  props.injection.refresh();
                   const rect = triggerRef.current?.getBoundingClientRect();
                   if (rect !== void 0) setUp(menuOpensUp(rect));
                 }
@@ -28592,18 +28473,7 @@ ${MARKDOWN_SHEET}
               },
               children: [
                 /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { style: MENU_HEADING_STYLE, children: t("manualSkill.menuHint") }),
-                MANUAL_SKILL_IDS.map((id) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-                  ManualSkillMenuItem,
-                  {
-                    id,
-                    refText: props.refText,
-                    canInsertCurrent: props.injection.canInjectCurrent,
-                    canStartNewSession: props.injection.canStartNewSession,
-                    onPick: props.onPick
-                  },
-                  id
-                )),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ManualSkillsFooter, { injection: props.injection })
+                MANUAL_SKILL_IDS.map((id) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ManualSkillMenuItem, { id, refText: props.refText, onPick: props.onPick }, id))
               ]
             }
           ) : null
@@ -28613,60 +28483,40 @@ ${MARKDOWN_SHEET}
   }
   function ManualSkillMenuItem(props) {
     const t = useMessages();
+    const [copied, setCopied] = React8.useState(false);
     const prompt = `/${MANUAL_SKILLS[props.id].name} ${props.refText}`;
-    const currentTitle = `${t(HINT_KEYS[props.id])}${t("common.comma")}${t("manualSkill.fill", { prompt })}`;
-    const newSessionTitle = t("manualSkill.newSession", { prompt });
-    const newTitle = props.canStartNewSession ? newSessionTitle : t("injection.disabledHint", { title: newSessionTitle, reason: t("injection.noNewSession") });
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { "data-manual-skill-item": "", style: MENU_ITEM_GROUP_STYLE, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
-        "button",
-        {
-          type: "button",
-          role: "menuitem",
-          "data-testid": `row-manual-skill-${MANUAL_SKILLS[props.id].name}`,
-          "data-ref": props.refText,
-          disabled: !props.canInsertCurrent,
-          title: currentTitle,
-          "aria-label": currentTitle,
-          onClick: () => {
-            props.onPick(props.id, "current-session");
-          },
-          style: MENU_ITEM_ACTION_STYLE,
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { style: MENU_ITEM_TEXT_STYLE, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { style: MENU_SKILL_STYLE, children: [
-                "/",
-                MANUAL_SKILLS[props.id].name
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { style: MENU_HINT_STYLE, children: t(HINT_KEYS[props.id]) })
+    const hint = t(HINT_KEYS[props.id]);
+    const title = copied ? t("manualSkill.copiedTitle", { prompt }) : `${hint}${t("common.comma")}${t("manualSkill.copy", { prompt })}`;
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+      "button",
+      {
+        type: "button",
+        role: "menuitem",
+        "data-testid": `row-manual-skill-${MANUAL_SKILLS[props.id].name}`,
+        "data-ref": props.refText,
+        "data-manual-skill-item": "",
+        ...copied ? { "data-copied": "true" } : {},
+        "data-hover": "action",
+        title,
+        "aria-label": title,
+        onClick: () => {
+          void props.onPick(props.id).then((result) => {
+            if (result.outcome === "copied") setCopied(true);
+          });
+        },
+        style: MENU_ITEM_STYLE,
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { style: MENU_ITEM_TEXT_STYLE, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { style: MENU_SKILL_STYLE, children: [
+              "/",
+              MANUAL_SKILLS[props.id].name
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { style: MENU_ITEM_ICON_STYLE, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(InsertDraftIcon, {}) })
-          ]
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-        "button",
-        {
-          type: "button",
-          role: "menuitem",
-          "data-testid": `row-manual-skill-${MANUAL_SKILLS[props.id].name}-new-session`,
-          "data-ref": props.refText,
-          disabled: !props.canStartNewSession,
-          title: newTitle,
-          "aria-label": newTitle,
-          onClick: () => {
-            props.onPick(props.id, "new-session");
-          },
-          style: MENU_ITEM_NEW_STYLE,
-          children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { style: MENU_ITEM_ICON_STYLE, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(NewSessionIcon, {}) })
-        }
-      )
-    ] });
-  }
-  function ManualSkillsFooter(props) {
-    const t = useMessages();
-    if (props.injection.canInjectCurrent) return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { style: MENU_FOOTER_STYLE, children: props.injection.canStartNewSession ? t("injection.footerNewSession") : t("injection.noSessionShort") });
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { style: MENU_HINT_STYLE, children: hint })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { style: MENU_ITEM_ICON_STYLE, children: copied ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CheckIcon, {}) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CopyIcon, {}) })
+        ]
+      }
+    );
   }
   function useMenuDismiss(open, wrapRef, triggerRef, setOpen) {
     React8.useEffect(() => {
@@ -30953,7 +30803,7 @@ ${MARKDOWN_SHEET}
   }
 
   // src/panel/ticket-detail-view.tsx
-  var React29 = __toESM(require_react(), 1);
+  var React28 = __toESM(require_react(), 1);
 
   // src/panel/author-text.ts
   function authorName(user) {
@@ -33374,35 +33224,7 @@ ${String(target.number)}`;
   }
 
   // src/panel/ticket-actions.ts
-  var React27 = __toESM(require_react(), 1);
-
-  // src/panel/draft-injection.ts
   var React26 = __toESM(require_react(), 1);
-  function useDraftInjection(injection) {
-    const t = useMessages();
-    const [state, setState] = React26.useState(null);
-    const notice = state === null ? null : injectionNotice(state.outcome, state.target, t);
-    const noticeTone = state === null ? null : state.outcome === "unavailable" ? "error" : "info";
-    const inject = React26.useCallback(
-      async (text, target) => {
-        const outcome = await injection.inject(text, target);
-        setState({ outcome, target });
-        return outcome;
-      },
-      [injection]
-    );
-    return { notice, noticeTone, inject };
-  }
-  function injectionNotice(outcome, target, t) {
-    switch (outcome) {
-      case "filled":
-        return t("injection.filled");
-      case "requested":
-        return t("injection.requested");
-      case "unavailable":
-        return target === "new-session" ? t("injection.unavailableNewSession", { reason: t("injection.noNewSession") }) : t("injection.unavailableCurrent");
-    }
-  }
 
   // src/panel/prompts.ts
   function ticketPrompt(ticket, style) {
@@ -33437,11 +33259,10 @@ ${String(target.number)}`;
   }
 
   // src/panel/ticket-actions.ts
-  function useTicketActions(workspaceRoot, port, client2, injection) {
-    const [copied, setCopied] = React27.useState(null);
+  function useTicketActions(workspaceRoot, port, client2) {
+    const [copied, setCopied] = React26.useState(null);
     const { state, copy, dismiss } = usePromptCopy(port);
-    const { notice, noticeTone, inject } = useDraftInjection(injection);
-    React27.useEffect(() => {
+    React26.useEffect(() => {
       setCopied(null);
     }, [workspaceRoot]);
     const copyPrompt = async (build) => {
@@ -33457,11 +33278,9 @@ ${String(target.number)}`;
         setCopied(result.outcome === "copied" ? ticket.ref : null);
       })();
     };
-    const onManualSkill = (ticket, skill, target) => {
-      void (async () => {
-        const style = await resolveSkillCommandStyle(client2);
-        await inject(manualSkillPrompt(ticket.ref, MANUAL_SKILLS[skill].name, style), target);
-      })();
+    const onManualSkill = async (ticket, skill) => {
+      const style = await resolveSkillCommandStyle(client2);
+      return copy(manualSkillPrompt(ticket.ref, MANUAL_SKILLS[skill].name, style));
     };
     return {
       copied,
@@ -33469,15 +33288,13 @@ ${String(target.number)}`;
       copy,
       dismiss,
       onSkillAction,
-      notice,
-      noticeTone,
       onManualSkill,
       copyPrompt
     };
   }
 
   // src/panel/worktree-action.tsx
-  var React28 = __toESM(require_react(), 1);
+  var React27 = __toESM(require_react(), 1);
 
   // src/panel/worktree-text.ts
   function blockedWorktreeReason(openBlockers, t) {
@@ -33521,13 +33338,13 @@ ${String(target.number)}`;
     return { visible: true, enabled: true, reason: null };
   }
   function useWorktreeCreate(client2, workspaceRoot, ticket) {
-    const [busy, setBusy] = React28.useState(false);
-    const [error, setError] = React28.useState(null);
-    const [result, setResult] = React28.useState(null);
-    const running = React28.useRef(false);
-    const generation = React28.useRef(0);
+    const [busy, setBusy] = React27.useState(false);
+    const [error, setError] = React27.useState(null);
+    const [result, setResult] = React27.useState(null);
+    const running = React27.useRef(false);
+    const generation = React27.useRef(0);
     const ref = ticket?.ref;
-    React28.useEffect(() => {
+    React27.useEffect(() => {
       generation.current += 1;
       setBusy(false);
       setError(null);
@@ -33668,8 +33485,8 @@ ${String(target.number)}`;
     ] });
   }
   function useCopyPath(path) {
-    const [state, setState] = React28.useState("idle");
-    React28.useEffect(() => {
+    const [state, setState] = React27.useState("idle");
+    React27.useEffect(() => {
       if (state !== "copied") return void 0;
       const timer = window.setTimeout(() => {
         setState("idle");
@@ -33769,8 +33586,8 @@ ${String(target.number)}`;
     const detail = request.detail;
     const blockers = blockerItems(ticket, props.snapshotTickets);
     const canExpandBlockers = ticket !== null && ticket.skillActionReason === "blocked" && blockers.length > 0;
-    const [expandedRef, setExpandedRef] = React29.useState(null);
-    React29.useEffect(() => {
+    const [expandedRef, setExpandedRef] = React28.useState(null);
+    React28.useEffect(() => {
       setExpandedRef(null);
     }, [ref]);
     const blockersExpanded = expandedRef === ref && canExpandBlockers;
@@ -33798,7 +33615,7 @@ ${String(target.number)}`;
       baseline: props.baseline
     });
     const options = useTicketOptions(client2, workspaceRoot, detail?.capabilities.labels === true);
-    const actions = useTicketActions(workspaceRoot, props.copy, client2, props.injection);
+    const actions = useTicketActions(workspaceRoot, props.copy, client2);
     const worktree = useWorktreeCreate(client2, workspaceRoot, ticket);
     const worktreeState = detail === null || ticket === null ? { visible: false, enabled: false, reason: null } : worktreeAvailability(ticket, detail.backend, workspaceRoot, t);
     const link = useCopyLink(detail?.url ?? null);
@@ -33835,10 +33652,7 @@ ${String(target.number)}`;
               ManualSkillsMenu,
               {
                 refText: ref,
-                injection: props.injection,
-                onPick: (skill, target) => {
-                  actions.onManualSkill(ticket, skill, target);
-                }
+                onPick: (skill) => actions.onManualSkill(ticket, skill)
               }
             ) : null,
             /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
@@ -33881,8 +33695,6 @@ ${String(target.number)}`;
           copy: link.copy,
           copyState: actions.copyState,
           onDismissCopy: actions.dismiss,
-          notice: actions.notice,
-          noticeTone: actions.noticeTone,
           options,
           deletion,
           blockers,
@@ -33982,18 +33794,6 @@ ${String(target.number)}`;
         }
       ),
       /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(PromptCopyArea, { state: props.copyState, onDismiss: props.onDismissCopy }),
-      props.notice === null ? null : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
-        "div",
-        {
-          role: "status",
-          "data-testid": "inject-notice",
-          style: {
-            ...DETAIL_HINT_STYLE2,
-            color: props.noticeTone === "error" ? COLORS.warn : COLORS.secondary
-          },
-          children: props.notice
-        }
-      ),
       /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(TitleBlock, { detail }),
       /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(PropertyStrip, { ...fieldProps, options: props.options }),
       props.mutationError === null ? null : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { role: "alert", "data-testid": "detail-error", style: DETAIL_ERROR_STYLE, children: errorText(props.mutationError, t) }),
@@ -34001,12 +33801,6 @@ ${String(target.number)}`;
     ] });
   }
   var NOWRAP_STYLE = { whiteSpace: "nowrap" };
-  var DETAIL_HINT_STYLE2 = {
-    margin: 0,
-    fontSize: 12,
-    lineHeight: 1.6,
-    color: COLORS.secondary
-  };
   function TitleBlock(props) {
     const t = useMessages();
     const { detail } = props;
@@ -34051,48 +33845,8 @@ ${String(target.number)}`;
     ] }) });
   }
 
-  // src/panel/prompt-injection.ts
-  var React30 = __toESM(require_react(), 1);
-  var NO_CAPABILITIES = {
-    canInjectCurrent: false,
-    canStartNewSession: false
-  };
-  function usePromptInjection(client2, workspaceRoot, refreshToken = 0) {
-    const [capabilities, setCapabilities] = React30.useState(NO_CAPABILITIES);
-    const refresh = React30.useCallback(() => {
-      try {
-        void client2.injectionCapabilities().then((result) => {
-          setCapabilities(result.ok ? result.result : NO_CAPABILITIES);
-        }).catch(() => {
-          setCapabilities(NO_CAPABILITIES);
-        });
-      } catch {
-        setCapabilities(NO_CAPABILITIES);
-      }
-    }, [client2]);
-    React30.useEffect(() => {
-      refresh();
-    }, [refresh, workspaceRoot, refreshToken]);
-    const inject = React30.useCallback(
-      async (text, target) => {
-        try {
-          const params = { text, target };
-          const result = await client2.injectPrompt(params);
-          return result.ok ? result.result.outcome : "unavailable";
-        } catch {
-          return "unavailable";
-        }
-      },
-      [client2]
-    );
-    return React30.useMemo(
-      () => ({ ...capabilities, refresh, inject }),
-      [capabilities, refresh, inject]
-    );
-  }
-
   // src/panel/tickets-view.tsx
-  var React39 = __toESM(require_react(), 1);
+  var React37 = __toESM(require_react(), 1);
 
   // src/panel/hierarchy-text.ts
   function hierarchyAvailability(backend, hierarchy, t) {
@@ -34115,7 +33869,7 @@ ${String(target.number)}`;
   }
 
   // src/panel/hierarchy-notice.tsx
-  var React31 = __toESM(require_react(), 1);
+  var React29 = __toESM(require_react(), 1);
   var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
   function HierarchyNotice(props) {
     const t = useMessages();
@@ -34138,10 +33892,10 @@ ${String(target.number)}`;
   };
 
   // src/panel/layout-toggle.tsx
-  var React33 = __toESM(require_react(), 1);
+  var React31 = __toESM(require_react(), 1);
 
   // src/panel/segmented-control.tsx
-  var React32 = __toESM(require_react(), 1);
+  var React30 = __toESM(require_react(), 1);
   var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
   function SegmentedGroup(props) {
     return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { role: "group", "aria-label": props.label, style: GROUP_STYLE, children: props.children });
@@ -34243,10 +33997,10 @@ ${String(target.number)}`;
   }
 
   // src/panel/ticket-list.tsx
-  var React35 = __toESM(require_react(), 1);
+  var React33 = __toESM(require_react(), 1);
 
   // src/panel/ticket-hover-card.tsx
-  var React34 = __toESM(require_react(), 1);
+  var React32 = __toESM(require_react(), 1);
   var import_react_dom = __toESM(require_react_dom(), 1);
 
   // src/panel/hover-card-position.ts
@@ -34277,9 +34031,9 @@ ${String(target.number)}`;
   var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
   function TicketHoverCard(props) {
     const t = useMessages();
-    const cardRef = React34.useRef(null);
-    const [position, setPosition] = React34.useState(null);
-    React34.useLayoutEffect(() => {
+    const cardRef = React32.useRef(null);
+    const [position, setPosition] = React32.useState(null);
+    React32.useLayoutEffect(() => {
       const card = cardRef.current;
       if (card === null) return;
       const rect = card.getBoundingClientRect();
@@ -34398,18 +34152,18 @@ ${String(target.number)}`;
     timer.current = null;
   }
   function TicketList(props) {
-    const [hovered, setHovered] = React35.useState(null);
-    const listRef = React35.useRef(null);
-    const openTimer = React35.useRef(null);
-    const closeTimer = React35.useRef(null);
-    const hoveredRef = React35.useRef(null);
-    const closeHover = React35.useCallback(() => {
+    const [hovered, setHovered] = React33.useState(null);
+    const listRef = React33.useRef(null);
+    const openTimer = React33.useRef(null);
+    const closeTimer = React33.useRef(null);
+    const hoveredRef = React33.useRef(null);
+    const closeHover = React33.useCallback(() => {
       clearTimer(openTimer);
       clearTimer(closeTimer);
       hoveredRef.current = null;
       setHovered(null);
     }, []);
-    const scheduleClose = React35.useCallback(() => {
+    const scheduleClose = React33.useCallback(() => {
       clearTimer(closeTimer);
       closeTimer.current = window.setTimeout(() => {
         closeTimer.current = null;
@@ -34417,7 +34171,7 @@ ${String(target.number)}`;
         setHovered(null);
       }, HOVER_CLOSE_DELAY_MS);
     }, []);
-    const openHover = React35.useCallback((ref, anchor) => {
+    const openHover = React33.useCallback((ref, anchor) => {
       clearTimer(openTimer);
       clearTimer(closeTimer);
       if (hoveredRef.current !== null && hoveredRef.current !== ref) {
@@ -34430,20 +34184,20 @@ ${String(target.number)}`;
         setHovered({ ref, anchor });
       }, HOVER_OPEN_DELAY_MS);
     }, []);
-    const leaveHover = React35.useCallback(
+    const leaveHover = React33.useCallback(
       (ref) => {
         clearTimer(openTimer);
         if (hoveredRef.current === ref) scheduleClose();
       },
       [scheduleClose]
     );
-    const enterCard = React35.useCallback(() => {
+    const enterCard = React33.useCallback(() => {
       clearTimer(closeTimer);
     }, []);
-    const leaveCard = React35.useCallback(() => {
+    const leaveCard = React33.useCallback(() => {
       scheduleClose();
     }, [scheduleClose]);
-    React35.useEffect(
+    React33.useEffect(
       () => () => {
         clearTimer(openTimer);
         clearTimer(closeTimer);
@@ -34451,7 +34205,7 @@ ${String(target.number)}`;
       []
     );
     const hoverActive = hovered !== null;
-    React35.useEffect(() => {
+    React33.useEffect(() => {
       if (!hoverActive) return void 0;
       const list = listRef.current;
       const onScroll = () => {
@@ -34482,7 +34236,7 @@ ${String(target.number)}`;
         document.removeEventListener("pointerdown", onPointerDown);
       };
     }, [hoverActive, closeHover]);
-    React35.useEffect(() => {
+    React33.useEffect(() => {
       if (hovered === null) return;
       if (props.rows.some((row) => row.ticket.ref === hovered.ref)) return;
       closeHover();
@@ -34509,7 +34263,6 @@ ${String(target.number)}`;
           onOpenEnvCheck: props.onOpenEnvCheck,
           onPick: props.onPick,
           onSkillAction: props.onSkillAction,
-          injection: props.injection,
           onManualSkill: props.onManualSkill,
           onToggleCollapse: props.onToggleCollapse,
           onHoverStart: openHover,
@@ -34532,7 +34285,7 @@ ${String(target.number)}`;
     ] });
   }
   var INDENT_STEP = 12;
-  var TicketRow = React35.memo(function TicketRow2(props) {
+  var TicketRow = React33.memo(function TicketRow2(props) {
     const { ticket } = props.row;
     const t = useMessages();
     const display = refDisplay(ticket);
@@ -34621,10 +34374,7 @@ ${String(target.number)}`;
                     ManualSkillsMenu,
                     {
                       refText: ticket.ref,
-                      injection: props.injection,
-                      onPick: (skill, target) => {
-                        props.onManualSkill(ticket, skill, target);
-                      }
+                      onPick: (skill) => props.onManualSkill(ticket, skill)
                     }
                   ) : null,
                   /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
@@ -34918,7 +34668,7 @@ ${String(target.number)}`;
   }
 
   // src/panel/ticket-search.tsx
-  var React36 = __toESM(require_react(), 1);
+  var React34 = __toESM(require_react(), 1);
 
   // src/panel/ticket-search-styles.ts
   var SEARCH_TRIGGER_STYLE = {
@@ -35000,31 +34750,31 @@ ${String(target.number)}`;
   var import_jsx_runtime27 = __toESM(require_jsx_runtime(), 1);
   function TicketSearch(props) {
     const t = useMessages();
-    const [focused, setFocused] = React36.useState(false);
-    const wrapper = React36.useRef(null);
-    const trigger = React36.useRef(null);
-    const input = React36.useRef(null);
-    const returnFocus = React36.useRef(false);
-    const close = React36.useCallback(() => {
+    const [focused, setFocused] = React34.useState(false);
+    const wrapper = React34.useRef(null);
+    const trigger = React34.useRef(null);
+    const input = React34.useRef(null);
+    const returnFocus = React34.useRef(false);
+    const close = React34.useCallback(() => {
       props.onKeyword("");
       returnFocus.current = true;
       props.onOpenChange(false);
     }, [props.onKeyword, props.onOpenChange]);
-    React36.useEffect(() => {
+    React34.useEffect(() => {
       if (!props.open) return;
       const element = input.current;
       element?.focus();
       element?.select();
     }, [props.open]);
-    React36.useEffect(() => {
+    React34.useEffect(() => {
       if (props.open || !returnFocus.current) return;
       returnFocus.current = false;
       trigger.current?.focus();
     }, [props.open]);
-    React36.useEffect(() => {
+    React34.useEffect(() => {
       props.onOpenChange(false);
     }, [props.workspaceRoot]);
-    React36.useEffect(() => {
+    React34.useEffect(() => {
       if (!props.open) return void 0;
       const onPointerDown = (event) => {
         if (wrapper.current?.contains(event.target) === true) return;
@@ -35043,9 +34793,9 @@ ${String(target.number)}`;
         document.removeEventListener("keydown", onKeyDown);
       };
     }, [props.open, close]);
-    const openRef = React36.useRef(props.onOpenChange);
+    const openRef = React34.useRef(props.onOpenChange);
     openRef.current = props.onOpenChange;
-    React36.useEffect(() => {
+    React34.useEffect(() => {
       const onKeyDown = (event) => {
         if (event.altKey || event.shiftKey) return;
         if (!event.metaKey && !event.ctrlKey) return;
@@ -35364,7 +35114,7 @@ ${String(target.number)}`;
   }
 
   // src/panel/row-display-control.tsx
-  var React37 = __toESM(require_react(), 1);
+  var React35 = __toESM(require_react(), 1);
   var import_jsx_runtime28 = __toESM(require_jsx_runtime(), 1);
   var DISPLAY_ITEMS = [
     { field: "showAssignees", testId: "display-assignees", messageId: "tickets.row.assignees" },
@@ -35374,10 +35124,10 @@ ${String(target.number)}`;
   ];
   function RowDisplayControl(props) {
     const t = useMessages();
-    const [open, setOpen] = React37.useState(false);
-    const wrapper = React37.useRef(null);
-    const trigger = React37.useRef(null);
-    React37.useEffect(() => {
+    const [open, setOpen] = React35.useState(false);
+    const wrapper = React35.useRef(null);
+    const trigger = React35.useRef(null);
+    React35.useEffect(() => {
       if (!open) return void 0;
       const onPointerDown = (event) => {
         if (wrapper.current?.contains(event.target) === true) return;
@@ -35460,7 +35210,7 @@ ${String(target.number)}`;
   }
 
   // src/panel/view-preference.ts
-  var React38 = __toESM(require_react(), 1);
+  var React36 = __toESM(require_react(), 1);
   var DEFAULT_ROW_FIELDS = {
     showAuthor: true,
     showCreatedAt: true,
@@ -35623,11 +35373,11 @@ ${String(target.number)}`;
     return typeof value === "boolean";
   }
   function useViewPreference(workspaceRoot, snapshot) {
-    const store = React38.useMemo(resolvePreferenceStore, []);
+    const store = React36.useMemo(resolvePreferenceStore, []);
     const key = viewPreferenceKey(snapshot, workspaceRoot);
-    const [preference, setPreference] = React38.useState(DEFAULT_VIEW);
-    const generation = React38.useRef(0);
-    React38.useEffect(() => {
+    const [preference, setPreference] = React36.useState(DEFAULT_VIEW);
+    const generation = React36.useRef(0);
+    React36.useEffect(() => {
       const current = generation.current + 1;
       generation.current = current;
       if (key === void 0 || workspaceRoot === void 0) {
@@ -35643,7 +35393,7 @@ ${String(target.number)}`;
         active = false;
       };
     }, [store, key, workspaceRoot]);
-    const apply = React38.useCallback(
+    const apply = React36.useCallback(
       (next) => {
         generation.current += 1;
         setPreference(next);
@@ -35711,25 +35461,14 @@ ${String(target.number)}`;
     padding: "6px 12px 10px",
     flex: "none"
   };
-  var INJECT_NOTICE_STYLE = {
-    padding: "4px 12px 8px",
-    color: COLORS.secondary,
-    fontSize: 12,
-    lineHeight: 1.5
-  };
   function TicketsView(props) {
     const t = useMessages();
     const clock = props.now ?? Date.now;
     const { snapshot, error, refreshError, phase, refresh, refreshFull, appending, loadMore } = props.request;
     const { preference, setFilter, toggleSort, togglePerson, clearPeople, setLayout, toggleRowField } = useViewPreference(props.workspaceRoot, snapshot);
     const nowValue = useNow(clock);
-    const actions = useTicketActions(
-      props.workspaceRoot,
-      props.copy,
-      props.client,
-      props.injection
-    );
-    const [keyword, setKeyword] = React39.useState("");
+    const actions = useTicketActions(props.workspaceRoot, props.copy, props.client);
+    const [keyword, setKeyword] = React37.useState("");
     const tickets = snapshot?.tickets ?? [];
     const chipCounts = countByFilter(countTickets(tickets));
     const view = viewTickets(tickets, {
@@ -35750,13 +35489,13 @@ ${String(target.number)}`;
     const focused = focusedTicket.ref;
     const hierarchy = snapshot === null ? { available: false, hint: t("tickets.layout.unavailable") } : hierarchyAvailability(snapshot.backend, snapshot.hierarchy, t);
     const layout = preference.layout === "hierarchy" && hierarchy.available ? "hierarchy" : "flat";
-    const [collapsed, setCollapsed] = React39.useState(/* @__PURE__ */ new Set());
-    const expandedFocusToken = React39.useRef(0);
-    React39.useEffect(() => {
+    const [collapsed, setCollapsed] = React37.useState(/* @__PURE__ */ new Set());
+    const expandedFocusToken = React37.useRef(0);
+    React37.useEffect(() => {
       setCollapsed(/* @__PURE__ */ new Set());
       setKeyword("");
     }, [props.workspaceRoot]);
-    React39.useEffect(() => {
+    React37.useEffect(() => {
       if (focusedTicket.ref === null || expandedFocusToken.current === focusedTicket.token) return;
       if (!tickets.some((ticket) => ticket.ref === focusedTicket.ref)) return;
       expandedFocusToken.current = focusedTicket.token;
@@ -35833,7 +35572,6 @@ ${String(target.number)}`;
                 onKeyword: setKeyword,
                 appending,
                 copied: actions.copied,
-                injection: props.injection,
                 onManualSkill: actions.onManualSkill,
                 focused,
                 now: nowValue,
@@ -35852,23 +35590,22 @@ ${String(target.number)}`;
               }
             )
           ] }) : phase === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { "data-testid": "loading", style: EMPTY_STYLE, children: t("common.loadingTickets") }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(PromptCopyArea, { state: actions.copyState, onDismiss: actions.dismiss }),
-          actions.notice === null ? null : /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { role: "status", "data-testid": "inject-notice", style: INJECT_NOTICE_STYLE, children: actions.notice })
+          /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(PromptCopyArea, { state: actions.copyState, onDismiss: actions.dismiss })
         ]
       }
     );
   }
   function useFocusedTicket(focusRef, onFocusHandled, workspaceRoot) {
-    const [focused, setFocused] = React39.useState({ ref: null, token: 0 });
-    const token = React39.useRef(0);
-    React39.useEffect(() => {
+    const [focused, setFocused] = React37.useState({ ref: null, token: 0 });
+    const token = React37.useRef(0);
+    React37.useEffect(() => {
       if (focusRef === null || focusRef === void 0) return;
       token.current += 1;
       setFocused({ ref: focusRef, token: token.current });
       onFocusHandled?.();
     }, [focusRef, onFocusHandled]);
-    const previousRoot = React39.useRef(workspaceRoot);
-    React39.useEffect(() => {
+    const previousRoot = React37.useRef(workspaceRoot);
+    React37.useEffect(() => {
       if (previousRoot.current === workspaceRoot) return;
       previousRoot.current = workspaceRoot;
       setFocused((current) => current.ref === null ? current : { ref: null, token: token.current });
@@ -35877,7 +35614,7 @@ ${String(target.number)}`;
   }
   function TicketRows(props) {
     const t = useMessages();
-    const [searchOpen, setSearchOpen] = React39.useState(false);
+    const [searchOpen, setSearchOpen] = React37.useState(false);
     const remaining = Math.max(0, props.snapshot.total - props.snapshot.loaded);
     const trimmedKeyword = props.keyword.trim();
     const emptyText = props.ticketCount === 0 ? t("tickets.emptyRepo") : trimmedKeyword === "" ? t("tickets.emptyFiltered") : t("tickets.emptySearch", { keyword: trimmedKeyword });
@@ -35936,7 +35673,6 @@ ${String(target.number)}`;
           layout: props.layout,
           emptyText,
           copied: props.copied,
-          injection: props.injection,
           onManualSkill: props.onManualSkill,
           focused: props.focused,
           now: props.now,
@@ -36275,20 +36011,15 @@ ${String(target.number)}`;
 
   // src/panel/task-panel.tsx
   var import_jsx_runtime30 = __toESM(require_jsx_runtime(), 1);
-  var NO_CAPABILITIES2 = () => [];
+  var NO_CAPABILITIES = () => [];
   function TaskPanel(props) {
-    const [view, setView] = React40.useState("tickets");
-    const [focusBackend, setFocusBackend] = React40.useState(null);
+    const [view, setView] = React38.useState("tickets");
+    const [focusBackend, setFocusBackend] = React38.useState(null);
     const navigation2 = useDetailNavigation(props.workspaceRoot);
-    const [focusTicket, setFocusTicket] = React40.useState(null);
-    const previousView = React40.useRef("tickets");
-    const clientCapabilities = props.clientCapabilities ?? NO_CAPABILITIES2;
+    const [focusTicket, setFocusTicket] = React38.useState(null);
+    const previousView = React38.useRef("tickets");
+    const clientCapabilities = props.clientCapabilities ?? NO_CAPABILITIES;
     const request = useSnapshotRequest(props.client, props.workspaceRoot, props.refreshToken ?? 0);
-    const injection = usePromptInjection(
-      props.client,
-      props.workspaceRoot,
-      props.refreshToken ?? 0
-    );
     const open = navigation2.open;
     const openHelp = () => {
       if (view !== "help") previousView.current = view;
@@ -36320,7 +36051,6 @@ ${String(target.number)}`;
         {
           panel: props,
           request,
-          injection,
           view,
           open,
           backRef: navigation2.backRef,
@@ -36363,7 +36093,6 @@ ${String(target.number)}`;
           request: props.request,
           workspaceRoot: panel.workspaceRoot,
           copy: panel.copy,
-          injection: props.injection,
           now: panel.now,
           open: props.open,
           backRef: props.backRef,
@@ -36427,7 +36156,6 @@ ${String(target.number)}`;
           target: { ...open.target, ticket: current },
           snapshotTickets: snapshot?.tickets ?? [],
           copy: props.copy,
-          injection: props.injection,
           backRef: props.backRef,
           onBack: props.onBackDetail,
           onOpenBlocker: props.onOpenBlocker,
@@ -36445,7 +36173,6 @@ ${String(target.number)}`;
         request: props.request,
         workspaceRoot: props.workspaceRoot,
         copy: props.copy,
-        injection: props.injection,
         now: props.now,
         focusRef: props.focusTicket,
         onFocusHandled: props.onFocusHandled,
@@ -36549,7 +36276,7 @@ ${String(target.number)}`;
   }
 
   // src/panel/workspace-picker.tsx
-  var React41 = __toESM(require_react(), 1);
+  var React39 = __toESM(require_react(), 1);
   var import_jsx_runtime31 = __toESM(require_jsx_runtime(), 1);
   var PICKER_STYLE = {
     display: "flex",
@@ -36703,10 +36430,10 @@ ${String(target.number)}`;
     });
   }
   function App(props) {
-    const host = React42.useSyncExternalStore(subscribeHost, getHostState);
-    const [probe, setProbe] = React42.useState(null);
-    const [workerReachable, setWorkerReachable] = React42.useState(false);
-    React42.useEffect(() => {
+    const host = React40.useSyncExternalStore(subscribeHost, getHostState);
+    const [probe, setProbe] = React40.useState(null);
+    const [workerReachable, setWorkerReachable] = React40.useState(false);
+    React40.useEffect(() => {
       let active = true;
       void probePanelCapabilities().then((next) => {
         if (active) setProbe(next);
@@ -36715,7 +36442,7 @@ ${String(target.number)}`;
         active = false;
       };
     }, []);
-    React42.useEffect(() => {
+    React40.useEffect(() => {
       let active = true;
       void props.client.cache("").then(
         () => {
@@ -36729,11 +36456,11 @@ ${String(target.number)}`;
         active = false;
       };
     }, [props.client]);
-    const capabilities = React42.useMemo(
+    const capabilities = React40.useMemo(
       () => probe === null ? [] : panelCapabilityDiagnostics(probe, workerReachable),
       [probe, workerReachable]
     );
-    const loadAvatar = React42.useMemo(
+    const loadAvatar = React40.useMemo(
       () => createAvatarSourceLoader(props.client),
       [props.client]
     );
