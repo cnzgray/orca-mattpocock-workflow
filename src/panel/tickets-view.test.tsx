@@ -18,6 +18,7 @@ import {
   render as mount,
   setupDom,
   teardownDom,
+  typeInto,
 } from './dom-test-support.ts'
 import { makeSnapshot, makeTicket } from './ticket-detail-test-support.ts'
 import { fakeInjection } from './injection-test-support.ts'
@@ -115,6 +116,7 @@ function view(
     readonly tickets?: readonly TicketSnapshot[]
     readonly onOpenTicket?: (ticket: TicketSnapshot) => void
     readonly request?: (name: string, input: unknown) => Promise<unknown>
+    readonly workspaceRoot?: string
   } = {},
 ) {
   const snapshot = makeSnapshot({
@@ -137,7 +139,7 @@ function view(
       client={createPanelClient(
         options.request ?? (() => Promise.reject(new Error('菜单测试不应发请求'))),
       )}
-      workspaceRoot="/workspace"
+      workspaceRoot={options.workspaceRoot ?? '/workspace'}
       copy={{
         canCopy: true,
         copy: () => Promise.resolve({ outcome: 'copied', reason: null }),
@@ -344,5 +346,145 @@ describe('行内显示菜单', () => {
     expect(button('display-updated').getAttribute('aria-pressed')).toBe('true')
     expect(button('display-assignees').getAttribute('aria-pressed')).toBe('true')
     expect(mustFind('ticket-age').textContent).toContain('更新')
+  })
+})
+
+describe('关键词搜索', () => {
+  beforeEach(() => {
+    setupDom()
+  })
+
+  afterEach(async () => {
+    await teardownDom()
+    Reflect.deleteProperty(window, 'orca')
+  })
+
+  const SEARCH_TICKETS: readonly TicketSnapshot[] = [
+    menuTicket({ ref: '#1', number: 1, title: 'Gitea 登录' }),
+    menuTicket({ ref: '#2', number: 2, title: 'GitLab 附件' }),
+    menuTicket({ ref: '#3', number: 3, title: '快照缓存', labels: ['panel'] }),
+  ]
+
+  function rowRefs(): readonly (string | null)[] {
+    return [...document.querySelectorAll('[data-testid="ticket-row"]')].map((row) =>
+      row.getAttribute('data-ref'),
+    )
+  }
+
+  function searchBox(): HTMLInputElement {
+    const input = mustFind('ticket-search')
+    if (!(input instanceof HTMLInputElement)) throw new Error('ticket-search is not an input')
+    return input
+  }
+
+  async function openSearch(): Promise<void> {
+    await click(button('ticket-search-trigger'))
+  }
+
+  it('搜索框默认收起，点放大镜进入搜索模式并聚焦', async () => {
+    await mount(view({ tickets: SEARCH_TICKETS }))
+
+    expect(find('ticket-search')).toBeNull()
+    expect(button('ticket-search-trigger')).not.toBeNull()
+
+    await openSearch()
+
+    expect(find('ticket-search-trigger')).toBeNull()
+    // 控件组整体换成输入壳，行高不变、列表不移动。
+    expect(find('display-settings')).toBeNull()
+    expect(document.activeElement).toBe(searchBox())
+    expect(searchBox().getAttribute('aria-label')).toBe(ZH['tickets.search.label'])
+    expect(searchBox().getAttribute('placeholder')).toBe(ZH['tickets.search.placeholder'])
+  })
+
+  it('输入后只保留命中的行', async () => {
+    await mount(view({ tickets: SEARCH_TICKETS }))
+    await openSearch()
+
+    expect(rowRefs()).toEqual(['#1', '#2', '#3'])
+
+    await typeInto(searchBox(), 'gitea')
+
+    expect(searchBox().value).toBe('gitea')
+    expect(rowRefs()).toEqual(['#1'])
+  })
+
+  it('无命中显示带关键词的空态，清除按钮恢复列表并保留输入壳', async () => {
+    await mount(view({ tickets: SEARCH_TICKETS }))
+    await openSearch()
+    await typeInto(searchBox(), 'nope')
+
+    expect(rowRefs()).toEqual([])
+    expect(mustFind('empty').textContent).toBe(
+      ZH['tickets.emptySearch'].replace('{keyword}', 'nope'),
+    )
+
+    await click(button('ticket-search-clear'))
+
+    expect(searchBox().value).toBe('')
+    expect(rowRefs()).toEqual(['#1', '#2', '#3'])
+    expect(find('ticket-search')).not.toBeNull()
+  })
+
+  it('Esc 退出搜索模式并清空关键词，焦点回到放大镜', async () => {
+    await mount(view({ tickets: SEARCH_TICKETS }))
+    await openSearch()
+    await typeInto(searchBox(), 'gitea')
+    expect(rowRefs()).toEqual(['#1'])
+
+    await keyDown(searchBox(), 'Escape')
+
+    expect(find('ticket-search')).toBeNull()
+    expect(document.activeElement).toBe(button('ticket-search-trigger'))
+    expect(find('display-settings')).not.toBeNull()
+    expect(rowRefs()).toEqual(['#1', '#2', '#3'])
+
+    await openSearch()
+    expect(searchBox().value).toBe('')
+  })
+
+  it('点搜索模式外收起并清空关键词', async () => {
+    await mount(view({ tickets: SEARCH_TICKETS }))
+    await openSearch()
+    await typeInto(searchBox(), 'gitea')
+
+    await pointerDown(document.body)
+
+    expect(find('ticket-search')).toBeNull()
+    expect(find('display-settings')).not.toBeNull()
+    expect(rowRefs()).toEqual(['#1', '#2', '#3'])
+  })
+
+  it('⌘F 打开搜索并聚焦输入框', async () => {
+    await mount(view({ tickets: SEARCH_TICKETS }))
+
+    await keyDown(window, 'f', { metaKey: true })
+
+    expect(find('ticket-search')).not.toBeNull()
+    expect(document.activeElement).toBe(searchBox())
+  })
+
+  it('切换工作区清空关键词并恢复列表', async () => {
+    await mount(view({ tickets: SEARCH_TICKETS, workspaceRoot: '/first' }))
+    await openSearch()
+    await typeInto(searchBox(), 'gitea')
+    expect(rowRefs()).toEqual(['#1'])
+
+    await mount(view({ tickets: SEARCH_TICKETS, workspaceRoot: '/second' }))
+
+    expect(find('ticket-search')).toBeNull()
+    expect(rowRefs()).toEqual(['#1', '#2', '#3'])
+  })
+
+  it('搜索不改变已加载计数，也不发起请求', async () => {
+    const request = vi.fn(() => Promise.reject(new Error('搜索不应发请求')))
+    await mount(view({ tickets: SEARCH_TICKETS, request }))
+    const loaded = mustFind('loaded-total').textContent
+
+    await openSearch()
+    await typeInto(searchBox(), 'gitea')
+
+    expect(request).not.toHaveBeenCalled()
+    expect(mustFind('loaded-total').textContent).toBe(loaded)
   })
 })

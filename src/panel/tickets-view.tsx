@@ -30,6 +30,7 @@ import { useNow } from './snapshot-age.ts'
 import { snapshotRefreshNotice, type SnapshotRequestState } from './snapshot-request.ts'
 import { useTicketActions, type TicketActionsState } from './ticket-actions.ts'
 import { TicketList } from './ticket-list.tsx'
+import { TicketSearch } from './ticket-search.tsx'
 import {
   buildTicketRows,
   expandAncestors,
@@ -148,7 +149,14 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
   const { preference, setFilter, toggleSort, togglePerson, clearPeople, setLayout, toggleRowField } =
     useViewPreference(props.workspaceRoot, snapshot)
   const nowValue = useNow(clock)
-  const actions = useTicketActions(props.workspaceRoot, props.copy, props.client, props.injection)
+  const actions = useTicketActions(
+    props.workspaceRoot,
+    props.copy,
+    props.client,
+    props.injection,
+  )
+  // 关键词是会话内状态：只过滤已加载窗口，不进视图偏好。
+  const [keyword, setKeyword] = React.useState('')
 
   const tickets = snapshot?.tickets ?? []
   const chipCounts = countByFilter(countTickets(tickets))
@@ -158,6 +166,7 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
     direction: preference.direction,
     viewer: snapshot?.viewer ?? null,
     people: preference,
+    keyword,
   })
   const visible = view.visible
   const busy = phase === 'loading' || phase === 'refreshing' || appending
@@ -179,9 +188,10 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
   // 每个定位请求只展开一次祖先链：之后刷新 / 加载更多不能取消用户刚做的折叠。
   const expandedFocusToken = React.useRef(0)
 
-  // 折叠是会话内状态：换工作区时清空，避免把上一个仓库的父票引用带过来。
+  // 折叠与关键词都是会话内状态：换工作区时清空，避免把上一个仓库的父票引用或搜索词带过来。
   React.useEffect(() => {
     setCollapsed(new Set())
+    setKeyword('')
   }, [props.workspaceRoot])
 
   // 从概览定位一张被折叠的票时，自动展开它的祖先链；展开状态保留。
@@ -251,6 +261,8 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
             layout={layout}
             hierarchy={hierarchy}
             ticketCount={tickets.length}
+            keyword={keyword}
+            onKeyword={setKeyword}
             appending={appending}
             copied={actions.copied}
             injection={props.injection}
@@ -331,6 +343,9 @@ function TicketRows(props: {
   readonly layout: TicketLayout
   readonly hierarchy: HierarchyAvailability
   readonly ticketCount: number
+  /** 关键词；用于区分「筛没了」与「搜没了」。 */
+  readonly keyword: string
+  readonly onKeyword: (keyword: string) => void
   readonly appending: boolean
   readonly copied: string | null
   readonly injection: PromptInjection
@@ -351,7 +366,16 @@ function TicketRows(props: {
   readonly onLayout: (layout: TicketLayout) => void
 }): React.ReactElement {
   const t = useMessages()
+  // 搜索模式：列表头控件组整体换成输入壳，行高与列表位置不变。
+  const [searchOpen, setSearchOpen] = React.useState(false)
   const remaining = Math.max(0, props.snapshot.total - props.snapshot.loaded)
+  const trimmedKeyword = props.keyword.trim()
+  const emptyText =
+    props.ticketCount === 0
+      ? t('tickets.emptyRepo')
+      : trimmedKeyword === ''
+        ? t('tickets.emptyFiltered')
+        : t('tickets.emptySearch', { keyword: trimmedKeyword })
   return (
     <>
       <div style={LOADED_ROW_STYLE}>
@@ -362,29 +386,40 @@ function TicketRows(props: {
           })}
         </span>
         <div style={LOADED_TRAILING_STYLE}>
-          <IntakeActions
-            compact
-            onNewFeature={props.onNewFeature}
-            onNewBug={props.onNewBug}
+          {searchOpen ? null : (
+            <IntakeActions
+              compact
+              onNewFeature={props.onNewFeature}
+              onNewBug={props.onNewBug}
+            />
+          )}
+          <TicketSearch
+            keyword={props.keyword}
+            onKeyword={props.onKeyword}
+            workspaceRoot={props.workspaceRoot}
+            open={searchOpen}
+            onOpenChange={setSearchOpen}
           />
-          <RowDisplayControl
-            fields={props.rowFields}
-            assigneesAvailable={props.snapshot.backend !== 'markdown'}
-            onToggleField={props.onToggleRowField}
-          />
-          <LayoutToggle
-            layout={props.layout}
-            hierarchy={props.hierarchy}
-            onLayout={props.onLayout}
-          />
+          {searchOpen ? null : (
+            <RowDisplayControl
+              fields={props.rowFields}
+              assigneesAvailable={props.snapshot.backend !== 'markdown'}
+              onToggleField={props.onToggleRowField}
+            />
+          )}
+          {searchOpen ? null : (
+            <LayoutToggle
+              layout={props.layout}
+              hierarchy={props.hierarchy}
+              onLayout={props.onLayout}
+            />
+          )}
         </div>
       </div>
       <TicketList
         rows={props.rows}
         layout={props.layout}
-        emptyText={
-          props.ticketCount === 0 ? t('tickets.emptyRepo') : t('tickets.emptyFiltered')
-        }
+        emptyText={emptyText}
         copied={props.copied}
         injection={props.injection}
         onManualSkill={props.onManualSkill}

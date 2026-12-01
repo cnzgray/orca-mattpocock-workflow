@@ -19,6 +19,9 @@ function ticket(
     readonly status?: TicketStatus
     readonly author?: string | null
     readonly assignees?: readonly TicketAuthor[]
+    readonly title?: string
+    readonly labels?: readonly string[]
+    readonly excerpt?: string
   } = {},
 ): TicketSnapshot {
   const status = options.status ?? 'open'
@@ -26,11 +29,11 @@ function ticket(
   return {
     ref: `#${String(number)}`,
     number,
-    title: `票 ${String(number)}`,
+    title: options.title ?? `票 ${String(number)}`,
     state: status === 'closed' ? 'closed' : 'open',
     category: null,
     status,
-    labels: [],
+    labels: options.labels ?? [],
     author:
       authorLogin === null
         ? null
@@ -41,6 +44,7 @@ function ticket(
     createdAt: `2026-11-${String(number).padStart(2, '0')}T00:00:00Z`,
     updatedAt: `2026-11-${String(number).padStart(2, '0')}T12:00:00Z`,
     openBlockers: status === 'blocked' ? 1 : 0,
+    ...(options.excerpt === undefined ? {} : { excerpt: options.excerpt }),
   }
 }
 
@@ -63,8 +67,16 @@ function query(
   filter: 'all' | 'open' | 'closed' | 'blocked' | 'ready',
   people: PeopleFilter,
   viewer: string | null = 'me',
+  keyword = '',
 ) {
-  return { filter, sortKey: 'number' as const, direction: 'asc' as const, viewer, people }
+  return {
+    filter,
+    sortKey: 'number' as const,
+    direction: 'asc' as const,
+    viewer,
+    people,
+    keyword,
+  }
 }
 
 describe('人员筛选', () => {
@@ -131,6 +143,7 @@ describe('人员筛选', () => {
       direction: 'desc',
       viewer: 'me',
       people: BOTH,
+      keyword: '',
     })
 
     expect(refs(view.visible)).toEqual(['#7', '#6', '#5', '#4', '#2', '#1'])
@@ -174,5 +187,62 @@ describe('筛选计数', () => {
       blocked: 1,
       ready: 3,
     })
+  })
+})
+
+describe('关键词搜索', () => {
+  const SEARCH: readonly TicketSnapshot[] = [
+    ticket(1, { title: 'Fix Gitea login' }),
+    ticket(2, { title: 'GitLab 附件' }),
+    ticket(3, { labels: ['bug', 'panel'] }),
+    ticket(4, { excerpt: '快照缓存不会自动刷新' }),
+    ticket(5, { title: 'Another ticket' }),
+  ]
+
+  it('标题子串命中，大小写不敏感', () => {
+    expect(refs(viewTickets(SEARCH, query('all', NONE, 'me', 'gitea')).visible)).toEqual(['#1'])
+    expect(refs(viewTickets(SEARCH, query('all', NONE, 'me', 'GITEA')).visible)).toEqual(['#1'])
+  })
+
+  it('编号：12 与 #12 都能找到 #12', () => {
+    const tickets = [ticket(12), ticket(1)]
+
+    expect(refs(viewTickets(tickets, query('all', NONE, 'me', '12')).visible)).toEqual(['#12'])
+    expect(refs(viewTickets(tickets, query('all', NONE, 'me', '#12')).visible)).toEqual(['#12'])
+  })
+
+  it('任意一个标签命中即可', () => {
+    expect(refs(viewTickets(SEARCH, query('all', NONE, 'me', 'panel')).visible)).toEqual(['#3'])
+  })
+
+  it('正文摘要参与匹配', () => {
+    expect(refs(viewTickets(SEARCH, query('all', NONE, 'me', '自动刷新')).visible)).toEqual(['#4'])
+  })
+
+  it('空白关键词等于不过滤', () => {
+    expect(refs(viewTickets(SEARCH, query('all', NONE, 'me', '   ')).visible)).toEqual(
+      refs(viewTickets(SEARCH, query('all', NONE)).visible),
+    )
+  })
+
+  it('与状态、人员筛选叠加，三者取交集', () => {
+    const tickets = [
+      ticket(1, { status: 'ready', assignees: [person('me')], title: 'alpha' }),
+      ticket(2, { status: 'ready', assignees: [person('me')], title: 'beta' }),
+      ticket(3, { status: 'blocked', assignees: [person('me')], title: 'alpha' }),
+    ]
+    const view = viewTickets(tickets, query('ready', ASSIGNED, 'me', 'alpha'))
+
+    expect(refs(view.visible)).toEqual(['#1'])
+    // 人员计数按状态筛选后的集合算，不受关键词影响。
+    expect(view.counts).toEqual({ assignedToMe: 2, createdByMe: 0 })
+  })
+
+  it('不匹配创建人与分配人', () => {
+    const tickets = [
+      ticket(1, { author: 'alice', assignees: [person('alice')], title: 'opaque' }),
+    ]
+
+    expect(viewTickets(tickets, query('all', NONE, 'me', 'alice')).visible).toEqual([])
   })
 })

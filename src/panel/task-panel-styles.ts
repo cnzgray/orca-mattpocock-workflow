@@ -393,6 +393,8 @@ export const PEOPLE_VIEWER_STYLE: CSSProperties = {
 
 /** 「已加载 / 共」行：左侧计数，右侧新建入口与布局切换；极窄时整组换行。 */
 export const LOADED_ROW_STYLE: CSSProperties = {
+  // 搜索浮层相对整行定位：向上展开，盖住工具栏而不是列表。
+  position: 'relative',
   display: 'flex',
   flexWrap: 'wrap',
   alignItems: 'center',
@@ -410,6 +412,8 @@ export const LOADED_TRAILING_STYLE: CSSProperties = {
   justifyContent: 'flex-end',
   gap: 8,
   marginLeft: 'auto',
+  // 搜索输入壳展开后仍以行宽为上限，窄面板里在组内换行而不是溢出面板。
+  maxWidth: '100%',
   minWidth: 0,
   flex: 'none',
 }

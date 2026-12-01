@@ -39,6 +39,8 @@ export interface TicketViewQuery {
   /** 当前登录用户；null 时人员开关视为关闭。 */
   readonly viewer: string | null
   readonly people: PeopleFilter
+  /** 关键词；空白表示不搜索。只过滤已加载窗口，不影响计数。 */
+  readonly keyword: string
 }
 
 /** 列表展示结果：可见列表与两个人员计数。 */
@@ -120,13 +122,13 @@ export function filterTickets(
 }
 
 /**
- * 计算列表展示结果。组合顺序固定为：状态过滤 → 人员过滤 → 排序；
+ * 计算列表展示结果。组合顺序固定为：状态过滤 → 人员过滤 → 关键词过滤 → 排序；
  * 状态过滤只算一次，人员计数与最终列表共用这份中间结果。
  *
  * 人员计数按当前状态筛选后的集合计算，两个角色各自独立于另一个开关；
- * 状态分段控件与统计仍基于整份快照，不随人员筛选变化。
+ * 状态分段控件与统计仍基于整份快照，不随人员筛选或关键词变化。
  * @param tickets - 已判定的工单（整份已加载快照）。
- * @param query - 状态、排序、当前用户与人员开关。
+ * @param query - 状态、排序、当前用户、人员开关与关键词。
  * @returns 可见列表与两个人员计数。
  */
 export function viewTickets(
@@ -136,7 +138,7 @@ export function viewTickets(
   const byStatus = filterTickets(tickets, query.filter)
   return {
     visible: sortTickets(
-      filterByPeople(byStatus, query.viewer, query.people),
+      filterByKeyword(filterByPeople(byStatus, query.viewer, query.people), query.keyword),
       query.sortKey,
       query.direction,
     ),
@@ -162,6 +164,35 @@ function filterByPeople(
     if (people.assignedToMe && assignedTo(ticket, target)) return true
     return people.createdByMe && createdBy(ticket, target)
   })
+}
+
+/**
+ * 按关键词过滤。空白关键词不过滤；比较不区分大小写。
+ * @param tickets - 人员筛选后的工单。
+ * @param keyword - 用户输入的原始关键词。
+ * @returns 保持原顺序的新数组。
+ */
+function filterByKeyword(
+  tickets: readonly TicketSnapshot[],
+  keyword: string,
+): readonly TicketSnapshot[] {
+  const needle = keyword.trim().toLowerCase()
+  if (needle === '') return [...tickets]
+  return tickets.filter((ticket) => matchesKeyword(ticket, needle))
+}
+
+/**
+ * 关键词是否命中一张票：标题、编号、标签与正文摘要，任一字段包含即可。
+ * 字段之间用换行隔开，避免跨字段拼出假命中。`needle` 已转小写并 trim。
+ * @param ticket - 一张票。
+ * @param needle - 已归一化的关键词。
+ * @returns 是否命中。
+ */
+function matchesKeyword(ticket: TicketSnapshot, needle: string): boolean {
+  const parts: string[] = [ticket.title, ticket.ref, ...ticket.labels]
+  if (ticket.number !== null) parts.push(`#${String(ticket.number)}`)
+  if (ticket.excerpt !== undefined) parts.push(ticket.excerpt)
+  return parts.join('\n').toLowerCase().includes(needle)
 }
 
 /**

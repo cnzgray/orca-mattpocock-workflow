@@ -85,6 +85,10 @@ const ZH_CN = {
   'tickets.loadedTotal': '已加载 {loaded} / 共 {total}',
   'tickets.emptyRepo': '这个仓库还没有工单。',
   'tickets.emptyFiltered': '没有符合筛选条件的工单。',
+  'tickets.emptySearch': '没有匹配「{keyword}」的工单。',
+  'tickets.search.label': '搜索工单',
+  'tickets.search.placeholder': '搜索工单',
+  'tickets.search.clear': '清除搜索',
   'tickets.loadMoreRemaining': '还有 {count} 张未加载',
   'tickets.loadMoreHint': '继续加载后面的工单',
   'tickets.loadingMore': '加载中…',
@@ -703,6 +707,10 @@ const EN = {
   'tickets.loadedTotal': 'Loaded {loaded} of {total}',
   'tickets.emptyRepo': 'No tickets in this repository yet.',
   'tickets.emptyFiltered': 'No tickets match the current filter.',
+  'tickets.emptySearch': 'No tickets match “{keyword}”.',
+  'tickets.search.label': 'Search tickets',
+  'tickets.search.placeholder': 'Search tickets',
+  'tickets.search.clear': 'Clear search',
   'tickets.loadMoreRemaining': '{count} more not loaded',
   'tickets.loadMoreHint': 'Load more tickets',
   'tickets.loadingMore': 'Loading…',
@@ -1291,6 +1299,7 @@ export interface MessageParams {
   'language.effective': { readonly language: string }
   'language.autoEffective': { readonly language: string }
   'tickets.loadedTotal': { readonly loaded: number; readonly total: number }
+  'tickets.emptySearch': { readonly keyword: string }
   'tickets.layout.coverage': { readonly loaded: number; readonly total: number }
   'tickets.childCount': { readonly count: number }
   'tickets.parentOutside': { readonly parent: string }

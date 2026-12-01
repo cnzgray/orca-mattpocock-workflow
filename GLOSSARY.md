@@ -121,7 +121,8 @@ presentation logic of `src/panel/ticket-view.ts`.
 
 - Both off: no people filtering; one on: only that role; both on: the union (assigned to me ∪
   created by me).
-- Combined with the status filter in a fixed order: status filter → people filter → sort.
+- Combined with the status filter in a fixed order: status filter → people filter → keyword
+  filter → sort.
 - Counts are computed on the status-filtered set, and the two roles do not affect each other; the
   status segments and statistics are still based on the whole snapshot.
 - Login comparison is case-insensitive; a `null` creator (local Markdown, anonymized) never counts as
@@ -134,6 +135,22 @@ List snapshots store assignees as structured `TicketAuthor` records (`Ticket.ass
 shape. Changing assignees in a detail does not immediately write back to the list snapshot
 (`assignSelf` would need another viewer lookup); the next refresh catches up, and until then the
 people filter may still use the old assignees.
+
+## Keyword search
+
+The keyword input in the list toolbar sits between the people filter and the sort control, as the
+third filter dimension. Matching is implemented once, in the presentation logic of
+`src/panel/ticket-view.ts`.
+
+- Matches the title, the number (`12` and `#12` both find `#12`), any label, and the body excerpt
+  when the backend provides one; without an excerpt the other three fields still match.
+- Comparison is case-insensitive; a blank keyword does not filter.
+- Combined with the status and people filters in a fixed order: status filter → people filter →
+  keyword filter → sort.
+- Filters only the currently loaded window; "Loaded N of M", filter counts, statistics and pressure
+  tiers are unchanged.
+- The keyword is session state: it is not written to the view preference and clears when the
+  workspace changes.
 
 ## Flat layout
 

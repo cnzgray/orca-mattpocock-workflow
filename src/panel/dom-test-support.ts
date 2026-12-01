@@ -101,10 +101,14 @@ export async function pointerDown(target: EventTarget): Promise<void> {
   await settle()
 }
 
-/** 在 act 里派发一次按键。 */
-export async function keyDown(target: EventTarget, key: string): Promise<void> {
+/** 在 act 里派发一次按键；修饰键通过 init 传入。 */
+export async function keyDown(
+  target: EventTarget,
+  key: string,
+  init: KeyboardEventInit = {},
+): Promise<void> {
   await act(async () => {
-    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...init }))
   })
   await settle()
 }
@@ -112,4 +116,14 @@ export async function keyDown(target: EventTarget, key: string): Promise<void> {
 /** 等链式 Promise（偏好写回等）落地；多轮微任务逐层结算。 */
 export async function flush(): Promise<void> {
   for (let round = 0; round < 8; round += 1) await settle()
+}
+
+/** 在受控输入框里写入文本并等 React 重渲染。 */
+export async function typeInto(input: HTMLInputElement, value: string): Promise<void> {
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+  await act(async () => {
+    setValue?.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await settle()
 }
