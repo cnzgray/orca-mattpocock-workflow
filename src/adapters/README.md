@@ -54,6 +54,11 @@ They share repository detection, command execution and error mapping in `shared.
   and cursor (the merged result is not trimmed); only a full refresh (Shift+click the refresh
   button), or an old cache that loaded only part of the list without a cursor, goes back to the
   first page.
+- List window: every backend's loaded window is the N most recently updated tickets. GitHub asks
+  for `UPDATED_AT` descending; GitLab sends `order_by=updated_at&sort=desc` for the full list (the
+  incremental window keeps `sort=asc` while paging forward); Gitea's list API has no update-time
+  ordering, so the adapter re-sorts the fetched list by `updated_at` descending (ties broken by
+  `ref` ascending) and takes the revision's `latest` from the first ticket.
 - People in the list: every ticket carries structured assignees (`assignees`), and the snapshot carries the
   signed-in user (`viewer`). GitHub fetches `viewer.login` and `assignees(first: 10)` in the same
   GraphQL query; GitLab / Gitea list responses already carry assignees, plus one `glab api user` /

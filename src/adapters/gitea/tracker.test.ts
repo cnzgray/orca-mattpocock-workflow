@@ -124,6 +124,78 @@ describe('Gitea 工单后端', () => {
     ])
   })
 
+  it('列表窗口按最近更新倒序，更新时间相同时按 ref 升序', async () => {
+    const recorded = recordedRunner({
+      issues: () =>
+        apiCall(
+          [
+            giteaIssue({
+              number: 31,
+              title: '同时更新',
+              createdAt: '2026-11-25T08:00:00Z',
+              updatedAt: '2026-11-25T09:00:00Z',
+            }),
+            giteaIssue({
+              number: 30,
+              title: '同时更新',
+              createdAt: '2026-11-24T08:00:00Z',
+              updatedAt: '2026-11-25T09:00:00Z',
+            }),
+            giteaIssue({
+              number: 3,
+              title: '老票刚被评论',
+              createdAt: '2026-11-01T08:00:00Z',
+              updatedAt: '2026-11-26T08:00:00Z',
+            }),
+          ],
+          3,
+        ),
+    })
+    const tracker = createGiteaTracker({ run: recorded.runner, now: () => NOW })
+
+    const snapshot = await tracker.fetchSnapshot('/workspace')
+
+    expect(snapshot.tickets.map((ticket) => ticket.ref)).toEqual(['#3', '#30', '#31'])
+  })
+
+  it('远端版本的最新更新时间取最近更新的票', async () => {
+    const recorded = recordedRunner({
+      issues: () =>
+        apiCall(
+          [
+            giteaIssue({
+              number: 30,
+              title: '最近创建',
+              createdAt: '2026-11-25T08:00:00Z',
+              updatedAt: '2026-11-25T09:00:00Z',
+            }),
+            giteaIssue({
+              number: 3,
+              title: '老票刚被评论',
+              createdAt: '2026-11-01T08:00:00Z',
+              updatedAt: '2026-11-26T08:00:00Z',
+            }),
+          ],
+          2,
+        ),
+    })
+    const tracker = createGiteaTracker({ run: recorded.runner, now: () => NOW })
+
+    const snapshot = await tracker.fetchSnapshot('/workspace')
+
+    expect(snapshot.revision).toEqual({ id: '2:2026-11-26T08:00:00Z', total: 2 })
+  })
+
+  it('不发送 Gitea 列表接口不支持的排序参数', async () => {
+    const { tracker, calls } = trackerWith()
+
+    await tracker.fetchSnapshot('/workspace')
+    await tracker.fetchChanges?.('/workspace', SINCE)
+
+    const endpoints = calls.filter((call) => call[0] === 'tea').map((call) => call[3] ?? '')
+    expect(endpoints.every((endpoint) => !endpoint.includes('sort='))).toBe(true)
+  })
+
   it('列表快照带正文摘要与评论数', async () => {
     const { tracker } = trackerWith()
 
@@ -442,7 +514,7 @@ describe('Gitea 工单增量', () => {
     expect(changes?.tickets[0]?.openBlockers).toBe(0)
     expect(dependencyCalls).toEqual([])
     expect(changes?.revision).toEqual({
-      id: '3:2026-11-21T14:11:38Z',
+      id: '3:2026-11-21T09:15:00Z',
       total: 3,
     })
   })
@@ -1057,8 +1129,8 @@ describe('Gitea 正文约定的父子关系', () => {
       snapshot.tickets.map((ticket) => [ticket.ref, ticket.parent, ticket.openBlockers]),
     ).toEqual([
       ['#15', undefined, 0],
-      ['#17', '#15', 0],
       ['#16', '#15', 1],
+      ['#17', '#15', 0],
     ])
   })
 })

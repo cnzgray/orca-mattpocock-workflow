@@ -204,6 +204,20 @@ describe('GitLab 工单后端', () => {
     ])
   })
 
+  it('全量列表向远端要最近更新的窗口', async () => {
+    const { tracker, calls } = trackerWith()
+
+    await tracker.fetchSnapshot('/workspace')
+
+    const endpoint =
+      calls
+        .filter((call) => call[0] === 'glab')
+        .map((call) => call[2] ?? '')
+        .find((value) => value.includes('/issues?')) ?? ''
+    expect(endpoint).toContain('order_by=updated_at')
+    expect(endpoint).toContain('sort=desc')
+  })
+
   it('列表快照带正文摘要与评论数', async () => {
     const { tracker } = trackerWith()
 

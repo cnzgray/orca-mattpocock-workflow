@@ -38,6 +38,10 @@
   宿主用 `snapshot.loadMore` 按游标追加；GitLab、Gitea 与本地 Markdown 一次取全，没有 `nextCursor`。
   增量刷新保留已追加的窗口与游标（合并结果不裁剪）；Shift+点击刷新（全量）或「只加载了一部分却没有游标」的
   旧缓存才回到第一页。
+- 列表窗口：四个后端的已加载窗口都是「最近更新的 N 张票」。GitHub 用 `UPDATED_AT` 倒序；GitLab
+  全量列表显式带 `order_by=updated_at&sort=desc`（增量窗口向前翻页时维持 `sort=asc`）；Gitea 的
+  列表接口没有按更新时间排序的能力，由适配器按 `updated_at` 倒序重排已取回的票（相同时按 `ref`
+  升序兜底），版本号里的 `latest` 取重排后的第一张。
 - 列表里的人员信息：每张票带结构化的分配人（`assignees`），快照带当前登录用户（`viewer`）。
   GitHub 在同一次 GraphQL 查询里取 `viewer.login` 与 `assignees(first: 10)`；GitLab / Gitea 的
   列表响应自带分配人，另发一次 `glab api user` / `tea api /user` 查身份，与列表并行发出。

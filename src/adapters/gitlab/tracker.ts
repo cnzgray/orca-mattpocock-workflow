@@ -595,9 +595,10 @@ function withOpenBlockers(issue: ParsedIssue, states: ReadonlyMap<number, Ticket
 /**
  * 工单列表接口。
  *
+ * 全量列表按更新时间倒序取「最近更新」的窗口：GitLab 的 `order_by` 默认
+ * `created_at`，不显式指定就按创建时间倒序返回。
  * 增量查询只在同一条路径上加 `updated_after`：语义是「更新时间在该时刻之后」，
- * 边界不含，边界上的票由宿主向前重叠一段时间兜底。其余参数（状态、页大小、页码）
- * 与列表完全一致，避免增量与全量口径不同；增量另按更新时间升序翻页，
+ * 边界不含，边界上的票由宿主向前重叠一段时间兜底。增量另按更新时间升序翻页，
  * 截断后重新拉取的窗口从同一批票开始，不会跳过中间的票。
  */
 function issuesEndpoint(
@@ -609,6 +610,8 @@ function issuesEndpoint(
   const query = ['state=all']
   if (updatedAfter !== undefined) {
     query.push('order_by=updated_at', 'sort=asc', `updated_after=${updatedAfter}`)
+  } else {
+    query.push('order_by=updated_at', 'sort=desc')
   }
   query.push(`per_page=${String(pageSize)}`, `page=${String(page)}`)
   return `${projectEndpoint(project)}/issues?${query.join('&')}`

@@ -66,10 +66,10 @@ export function createGiteaTracker(deps: GiteaTrackerDeps): Tracker {
   return {
     async fetchSnapshot(workspaceRoot: string): Promise<TrackerSnapshot> {
       const repository = await readRepository(deps.run, workspaceRoot)
-      // 身份、列表与远端版本并行发出：各自失败都不拖慢列表；版本读不到时快照照常，
+      // 身份、仓库更新时间与列表并行发出：各自失败都不拖慢列表；版本读不到时快照照常，
       // 只是下一次刷新会退回全量。
       const viewer = readCurrentViewer(deps, workspaceRoot)
-      const revision = readGiteaRevision(deps, workspaceRoot, repository)
+      const repositoryUpdatedAt = readRepositoryUpdatedAt(deps, workspaceRoot, repository)
       const issues = await readIssues(deps, workspaceRoot, repository, pageSize)
       const states = new Map<number, TicketState>()
       for (const issue of issues.items) {
@@ -96,7 +96,11 @@ export function createGiteaTracker(deps: GiteaTrackerDeps): Tracker {
         viewer: await viewer,
         // Gitea 没有原生子工单；父级来自子票正文首行的 `Part of #<n>` 约定。
         hierarchy: 'convention',
-        revision: await revision,
+        revision: sourceRevision(
+          issues.total,
+          issues.items[0]?.ticket.updatedAt,
+          await repositoryUpdatedAt,
+        ),
       }
     },
 
@@ -178,11 +182,13 @@ async function readGiteaChanges(
   }
 
   const repository = await readRepository(deps.run, workspaceRoot)
-  // 版本查询与列表共用同一个仓库识别；版本读不到时 revision 为 null，宿主退回全量。
-  const revision = await readGiteaRevision(deps, workspaceRoot, repository)
-
   const viewer = readCurrentViewer(deps, workspaceRoot)
-  const issues = await readIssues(deps, workspaceRoot, repository, pageSize, since)
+  const repositoryUpdatedAt = readRepositoryUpdatedAt(deps, workspaceRoot, repository)
+  // 计数查询给出仓库总数；列表给出变更窗口。两者并行发出，互不拖慢。
+  const [issues, count] = await Promise.all([
+    readIssues(deps, workspaceRoot, repository, pageSize, since),
+    readGiteaCount(deps, workspaceRoot, repository),
+  ])
 
   const states = new Map<number, TicketState>()
   for (const issue of issues.items) {
@@ -205,44 +211,59 @@ async function readGiteaChanges(
   return {
     tickets: resolvedTickets,
     truncated: issues.truncated,
-    // 变更查询的 X-Total-Count 是过滤后的条数；仓库总数只认版本查询的计数。
-    ...(revision === null ? {} : { total: revision.total }),
+    // 变更查询的 X-Total-Count 是过滤后的条数；仓库总数只认计数查询。
+    ...(count === null ? {} : { total: count.total }),
     ...(login === null ? {} : { viewer: login }),
     hierarchy: 'convention',
-    revision,
+    revision: sourceRevision(
+      count?.total,
+      issues.items[0]?.ticket.updatedAt ?? count?.latest,
+      await repositoryUpdatedAt,
+    ),
   }
 }
 
 /**
- * 读取 Gitea 的远端版本：一次 `limit=1` 的计数查询同时给出总数与最新更新时间。
- * 依赖功能、列表权限或响应头缺失时返回 null，宿主据此退回全量。
+ * 读取仓库总数。列表接口固定按创建时间倒序，不提供按更新时间排序的参数，
+ * 第一条只在增量窗口为空时兜底版本号；窗口非空时由窗口内最大更新时间取代。
+ * 权限或响应头缺失时返回 null，宿主据此退回全量。
  */
-async function readGiteaRevision(
+async function readGiteaCount(
   deps: GiteaTrackerDeps,
   workspaceRoot: string,
   repository: GiteaRepository,
-): Promise<SourceRevision | null> {
+): Promise<{ readonly total: number; readonly latest?: string } | null> {
   try {
-    const [response, repositoryUpdatedAt] = await Promise.all([
-      callGiteaApi(deps.run, workspaceRoot, revisionEndpoint(repository)),
-      readRepositoryUpdatedAt(deps, workspaceRoot, repository),
-    ])
+    const response = await callGiteaApi(deps.run, workspaceRoot, countEndpoint(repository))
     if (response.status >= 400) return null
     const total = response.total
     if (total === undefined) return null
-    if (total === 0) return { id: '0:', total }
     const latest = parseIssuesPage(response.body, repository.avatarBaseUrl)[0]?.ticket.updatedAt
-    if (latest === undefined) return null
-    // 仓库 updated_at 捕捉仓库级变更；最新工单 updatedAt 捕捉 issue 编辑与状态变化。
-    // 两者都给不出时才退回「总数 + 最新工单」。
-    const id =
-      repositoryUpdatedAt === undefined
-        ? `${String(total)}:${latest}`
-        : `${repositoryUpdatedAt}:${String(total)}:${latest}`
-    return { id, total }
+    return latest === undefined ? { total } : { total, latest }
   } catch {
     return null
   }
+}
+
+/**
+ * 组装远端版本号。`latest` 是本次已取回票里 `updated_at` 最大的一张：
+ * 快照走全量列表，增量窗口非空时窗口内最大的一条就是仓库最新更新时间。
+ * 增量窗口为空时调用方传入计数查询的第一条兜底，保证宿主的版本核对
+ * 不因缺版本退回全量。仓库 `updated_at` 给不出时退回「总数 + 最新工单」。
+ */
+function sourceRevision(
+  total: number | undefined,
+  latest: string | undefined,
+  repositoryUpdatedAt: string | undefined,
+): SourceRevision | null {
+  if (total === undefined) return null
+  if (total === 0) return { id: '0:', total }
+  if (latest === undefined) return null
+  const id =
+    repositoryUpdatedAt === undefined
+      ? `${String(total)}:${latest}`
+      : `${repositoryUpdatedAt}:${String(total)}:${latest}`
+  return { id, total }
 }
 
 /**
@@ -329,7 +350,27 @@ async function readIssues(
     if (page === MAX_PAGES) truncated = true
   }
 
+  sortByUpdatedDesc(items)
   return { items, total, truncated }
+}
+
+/**
+ * Gitea 的列表接口固定按创建时间倒序，没有按更新时间排序的参数。
+ * 取回整份后在适配器侧重排成「最近更新的票在前」；`updated_at` 相同时
+ * 按 `ref` 字典序升序兜底，与 DSH 侧的窗口口径一致。
+ */
+function sortByUpdatedDesc(items: ParsedIssue[]): void {
+  items.sort(
+    (left, right) =>
+      updatedAtMillis(right) - updatedAtMillis(left) ||
+      left.ticket.ref.localeCompare(right.ticket.ref),
+  )
+}
+
+/** 与面板的既有口径一致：解析失败的更新时间按 0 处理。 */
+function updatedAtMillis(issue: ParsedIssue): number {
+  const parsed = Date.parse(issue.ticket.updatedAt)
+  return Number.isNaN(parsed) ? 0 : parsed
 }
 
 async function readDependencies(
@@ -371,11 +412,12 @@ async function readDependencies(
 class DependenciesUnavailable extends Error {}
 
 /**
- * 远端版本查询：同一列表接口上只取第一条、按最近更新排序，
- * `X-Total-Count` 给出仓库总数，唯一一条给出最新更新时间。
+ * 仓库总数查询：只取一条拿 `X-Total-Count`。
+ * Gitea 的列表接口固定按创建时间倒序，没有按更新时间排序的能力，
+ * 第一条不能当作「最近更新」，只用于增量窗口为空时兜底版本号。
  */
-function revisionEndpoint(repository: GiteaRepository): string {
-  return `/repos/${repository.owner}/${repository.name}/issues?state=all&type=issues&page=1&limit=1&sort=recentupdate`
+function countEndpoint(repository: GiteaRepository): string {
+  return `/repos/${repository.owner}/${repository.name}/issues?state=all&type=issues&page=1&limit=1`
 }
 
 /**
