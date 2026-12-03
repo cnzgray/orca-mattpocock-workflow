@@ -2,8 +2,11 @@
  * Gitea 工单详情与变更。
  *
  * - 详情：issue 接口取正文、标签、分配人、链接与状态；comments 接口分页取评论；
- * - 变更：标签用 `--add-labels` / `--remove-labels`；分配人用整体替换语义的
- *   `--set-assignees`（空串表示清空）；状态用关闭 / 重开命令。
+ * - 变更：标签用 `--add-labels` / `--remove-labels`；分配人用差量语义的
+ *   `--add-assignees` / `--remove-assignees`；状态用关闭 / 重开命令。
+ *
+ * 分配人不用 tea 的 `--set-assignees`：目标集合为空时它收到的是空串，而 tea 对空串
+ * 是静默空操作（退出码 0、远端不变），解绑最后一个分配人会变成「点了没反应」。
  */
 import { readAuthor, readAuthors } from '../../core/author.ts'
 import { isRecord } from '../../core/json.ts'
@@ -15,7 +18,6 @@ import {
   readOptionalString,
   readRequiredString,
   requireTicketNumber,
-  resolveTargetSet,
   sortCommentsByTime,
 } from '../../core/ticket-detail.ts'
 import type {
@@ -127,14 +129,26 @@ export async function applyGiteaChanges(
   if (patch.assignees !== undefined || patch.assignSelf === true) {
     const self = patch.assignSelf === true ? await readCurrentLogin(deps.run, workspaceRoot) : null
     const currentLogins = current.assignees.map((user) => user.login)
-    const target = resolveTargetSet(currentLogins, patch.assignees, self)
-    await callTea(deps.run, workspaceRoot, [
-      'issues',
-      'edit',
-      String(number),
-      '--set-assignees',
-      target.join(','),
-    ])
+    // 差量写入：先解绑再绑定，两条命令各自只带一个动作，不依赖 tea 的优先级细节。
+    const diff = planSetChange(currentLogins, patch.assignees, self)
+    if (diff.remove.length > 0) {
+      await callTea(deps.run, workspaceRoot, [
+        'issues',
+        'edit',
+        String(number),
+        '--remove-assignees',
+        diff.remove.join(','),
+      ])
+    }
+    if (diff.add.length > 0) {
+      await callTea(deps.run, workspaceRoot, [
+        'issues',
+        'edit',
+        String(number),
+        '--add-assignees',
+        diff.add.join(','),
+      ])
+    }
   }
 
   if (patch.state !== undefined && patch.state !== current.state) {

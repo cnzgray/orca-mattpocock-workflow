@@ -656,8 +656,12 @@ function applyGiteaEdit(issue: MutableGiteaIssue, args: readonly string[]): void
       const removed = value.split(',')
       issue.labels = issue.labels.filter((label) => !removed.includes(label))
     }
-    if (flag === '--set-assignees') {
-      issue.assignees = value.split(',').filter((login) => login.length > 0)
+    if (flag === '--add-assignees') {
+      issue.assignees = unique([...issue.assignees, ...value.split(',')])
+    }
+    if (flag === '--remove-assignees') {
+      const removed = value.split(',')
+      issue.assignees = issue.assignees.filter((login) => !removed.includes(login))
     }
   }
 }
@@ -944,39 +948,44 @@ describe('Gitea 工单详情与变更', () => {
     ])
   })
 
-  it('分配人用整体替换语义的 --set-assignees，清空时传空串', async () => {
-    const replaced = mutableGiteaTracker({ labels: [], assignees: ['alice'], state: 'open' })
-    await replaced.tracker.updateTicket?.(
-      '/workspace',
-      { ref: '#15', number: 15 },
-      {
-        assignees: ['bob'],
-      },
-    )
-    expect(replaced.calls.at(-1)).toEqual(['tea', 'issues', 'edit', '15', '--set-assignees', 'bob'])
+  it('移除最后一个分配人用 --remove-assignees，远端真的解绑', async () => {
+    // 回归：曾经用 --set-assignees 整体替换，目标为空时传的是空串，而 tea 对空串是
+    // 静默空操作（退出码 0、远端不变），界面上看起来就是「点了没反应」。
+    const issue = { labels: [], assignees: ['alice'], state: 'open' as const }
+    const { tracker, calls } = mutableGiteaTracker(issue)
 
-    const cleared = mutableGiteaTracker({ labels: [], assignees: ['alice'], state: 'open' })
-    await cleared.tracker.updateTicket?.(
-      '/workspace',
-      { ref: '#15', number: 15 },
-      {
-        assignees: [],
-      },
-    )
-    expect(cleared.calls.at(-1)).toEqual(['tea', 'issues', 'edit', '15', '--set-assignees', ''])
+    await tracker.updateTicket?.('/workspace', { ref: '#15', number: 15 }, { assignees: [] })
+
+    expect(calls.at(-1)).toEqual(['tea', 'issues', 'edit', '15', '--remove-assignees', 'alice'])
+    expect(issue.assignees).toEqual([])
+    expect(calls.some((call) => call.includes('--set-assignees'))).toBe(false)
+    expect(
+      calls
+        .filter((call) => call[0] === 'tea' && call[1] === 'edit')
+        .some((call) => call.includes('')),
+    ).toBe(false)
   })
 
-  it('分配给我先查当前用户再整体替换', async () => {
-    const { tracker, calls } = mutableGiteaTracker({
-      labels: [],
-      assignees: ['alice'],
-      state: 'open',
-    })
+  it('替换成另一个分配人时先解绑再绑定', async () => {
+    const issue = { labels: [], assignees: ['alice'], state: 'open' as const }
+    const { tracker, calls } = mutableGiteaTracker(issue)
+
+    await tracker.updateTicket?.('/workspace', { ref: '#15', number: 15 }, { assignees: ['bob'] })
+
+    expect(calls.at(-2)).toEqual(['tea', 'issues', 'edit', '15', '--remove-assignees', 'alice'])
+    expect(calls.at(-1)).toEqual(['tea', 'issues', 'edit', '15', '--add-assignees', 'bob'])
+    expect(issue.assignees).toEqual(['bob'])
+  })
+
+  it('分配给我先查当前用户再加一个人', async () => {
+    const issue = { labels: [], assignees: ['alice'], state: 'open' as const }
+    const { tracker, calls } = mutableGiteaTracker(issue)
 
     await tracker.updateTicket?.('/workspace', { ref: '#15', number: 15 }, { assignSelf: true })
 
     expect(calls.filter((call) => call[0] === 'tea').map((call) => call[3])).toContain('/user')
-    expect(calls.at(-1)).toEqual(['tea', 'issues', 'edit', '15', '--set-assignees', 'alice,me'])
+    expect(calls.at(-1)).toEqual(['tea', 'issues', 'edit', '15', '--add-assignees', 'me'])
+    expect(issue.assignees).toEqual(['alice', 'me'])
   })
 
   it('关闭与重开各发一条命令', async () => {
