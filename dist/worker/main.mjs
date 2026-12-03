@@ -2638,14 +2638,25 @@ async function applyGiteaChanges(deps, workspaceRoot, reference, patch) {
   if (patch.assignees !== void 0 || patch.assignSelf === true) {
     const self = patch.assignSelf === true ? await readCurrentLogin(deps.run, workspaceRoot) : null;
     const currentLogins = current.assignees.map((user) => user.login);
-    const target = resolveTargetSet(currentLogins, patch.assignees, self);
-    await callTea(deps.run, workspaceRoot, [
-      "issues",
-      "edit",
-      String(number),
-      "--set-assignees",
-      target.join(",")
-    ]);
+    const diff = planSetChange(currentLogins, patch.assignees, self);
+    if (diff.remove.length > 0) {
+      await callTea(deps.run, workspaceRoot, [
+        "issues",
+        "edit",
+        String(number),
+        "--remove-assignees",
+        diff.remove.join(",")
+      ]);
+    }
+    if (diff.add.length > 0) {
+      await callTea(deps.run, workspaceRoot, [
+        "issues",
+        "edit",
+        String(number),
+        "--add-assignees",
+        diff.add.join(",")
+      ]);
+    }
   }
   if (patch.state !== void 0 && patch.state !== current.state) {
     await callTea(deps.run, workspaceRoot, [
@@ -2858,7 +2869,7 @@ function createGiteaTracker(deps) {
     async fetchSnapshot(workspaceRoot) {
       const repository = await readRepository(deps.run, workspaceRoot);
       const viewer = readCurrentViewer(deps, workspaceRoot);
-      const revision = readGiteaRevision(deps, workspaceRoot, repository);
+      const repositoryUpdatedAt = readRepositoryUpdatedAt(deps, workspaceRoot, repository);
       const issues = await readIssues(deps, workspaceRoot, repository, pageSize);
       const states = /* @__PURE__ */ new Map();
       for (const issue of issues.items) {
@@ -2882,7 +2893,11 @@ function createGiteaTracker(deps) {
         viewer: await viewer,
         // Gitea 没有原生子工单；父级来自子票正文首行的 `Part of #<n>` 约定。
         hierarchy: "convention",
-        revision: await revision
+        revision: sourceRevision(
+          issues.total,
+          issues.items[0]?.ticket.updatedAt,
+          await repositoryUpdatedAt
+        )
       };
     },
     async fetchChanges(workspaceRoot, since) {
@@ -2933,9 +2948,12 @@ async function readGiteaChanges(deps, workspaceRoot, pageSize, since) {
     throw new TrackerError("fetch-failed", "\u589E\u91CF\u7A97\u53E3\u7684\u8D77\u70B9\u4E0D\u662F\u6709\u6548\u65F6\u95F4\u6233\u3002");
   }
   const repository = await readRepository(deps.run, workspaceRoot);
-  const revision = await readGiteaRevision(deps, workspaceRoot, repository);
   const viewer = readCurrentViewer(deps, workspaceRoot);
-  const issues = await readIssues(deps, workspaceRoot, repository, pageSize, since);
+  const repositoryUpdatedAt = readRepositoryUpdatedAt(deps, workspaceRoot, repository);
+  const [issues, count] = await Promise.all([
+    readIssues(deps, workspaceRoot, repository, pageSize, since),
+    readGiteaCount(deps, workspaceRoot, repository)
+  ]);
   const states = /* @__PURE__ */ new Map();
   for (const issue of issues.items) {
     if (issue.ticket.number !== null) states.set(issue.ticket.number, issue.ticket.state);
@@ -2953,30 +2971,35 @@ async function readGiteaChanges(deps, workspaceRoot, pageSize, since) {
   return {
     tickets: resolvedTickets,
     truncated: issues.truncated,
-    // 变更查询的 X-Total-Count 是过滤后的条数；仓库总数只认版本查询的计数。
-    ...revision === null ? {} : { total: revision.total },
+    // 变更查询的 X-Total-Count 是过滤后的条数；仓库总数只认计数查询。
+    ...count === null ? {} : { total: count.total },
     ...login === null ? {} : { viewer: login },
     hierarchy: "convention",
-    revision
+    revision: sourceRevision(
+      count?.total,
+      issues.items[0]?.ticket.updatedAt ?? count?.latest,
+      await repositoryUpdatedAt
+    )
   };
 }
-async function readGiteaRevision(deps, workspaceRoot, repository) {
+async function readGiteaCount(deps, workspaceRoot, repository) {
   try {
-    const [response, repositoryUpdatedAt] = await Promise.all([
-      callGiteaApi(deps.run, workspaceRoot, revisionEndpoint(repository)),
-      readRepositoryUpdatedAt(deps, workspaceRoot, repository)
-    ]);
+    const response = await callGiteaApi(deps.run, workspaceRoot, countEndpoint(repository));
     if (response.status >= 400) return null;
     const total = response.total;
     if (total === void 0) return null;
-    if (total === 0) return { id: "0:", total };
     const latest = parseIssuesPage(response.body, repository.avatarBaseUrl)[0]?.ticket.updatedAt;
-    if (latest === void 0) return null;
-    const id = repositoryUpdatedAt === void 0 ? `${String(total)}:${latest}` : `${repositoryUpdatedAt}:${String(total)}:${latest}`;
-    return { id, total };
+    return latest === void 0 ? { total } : { total, latest };
   } catch {
     return null;
   }
+}
+function sourceRevision(total, latest, repositoryUpdatedAt) {
+  if (total === void 0) return null;
+  if (total === 0) return { id: "0:", total };
+  if (latest === void 0) return null;
+  const id = repositoryUpdatedAt === void 0 ? `${String(total)}:${latest}` : `${repositoryUpdatedAt}:${String(total)}:${latest}`;
+  return { id, total };
 }
 async function readRepositoryUpdatedAt(deps, workspaceRoot, repository) {
   try {
@@ -3020,7 +3043,17 @@ async function readIssues(deps, workspaceRoot, repository, pageSize, since) {
     if (parsed.length === 0) break;
     if (page === MAX_PAGES3) truncated = true;
   }
+  sortByUpdatedDesc(items);
   return { items, total, truncated };
+}
+function sortByUpdatedDesc(items) {
+  items.sort(
+    (left, right) => updatedAtMillis(right) - updatedAtMillis(left) || left.ticket.ref.localeCompare(right.ticket.ref)
+  );
+}
+function updatedAtMillis(issue) {
+  const parsed = Date.parse(issue.ticket.updatedAt);
+  return Number.isNaN(parsed) ? 0 : parsed;
 }
 async function readDependencies(deps, workspaceRoot, repository, index, pageSize) {
   let open = 0;
@@ -3047,8 +3080,8 @@ async function readDependencies(deps, workspaceRoot, repository, index, pageSize
 }
 var DependenciesUnavailable = class extends Error {
 };
-function revisionEndpoint(repository) {
-  return `/repos/${repository.owner}/${repository.name}/issues?state=all&type=issues&page=1&limit=1&sort=recentupdate`;
+function countEndpoint(repository) {
+  return `/repos/${repository.owner}/${repository.name}/issues?state=all&type=issues&page=1&limit=1`;
 }
 function issuesEndpoint(repository, pageSize, page, since) {
   const window = since === void 0 ? "" : `&since=${new Date(since).toISOString()}`;
@@ -4648,6 +4681,8 @@ function issuesEndpoint2(project, pageSize, page, updatedAfter) {
   const query = ["state=all"];
   if (updatedAfter !== void 0) {
     query.push("order_by=updated_at", "sort=asc", `updated_after=${updatedAfter}`);
+  } else {
+    query.push("order_by=updated_at", "sort=desc");
   }
   query.push(`per_page=${String(pageSize)}`, `page=${String(page)}`);
   return `${projectEndpoint(project)}/issues?${query.join("&")}`;
