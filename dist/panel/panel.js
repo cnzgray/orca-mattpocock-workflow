@@ -33038,7 +33038,14 @@ ${String(target.number)}`;
       items.push(line.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""));
       index += 1;
     }
-    const children = items.map((item, itemIndex) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("li", { children: item.trim().length === 0 ? null : renderInline(item, allowInlineImages) }, `li-${String(itemIndex)}`));
+    const children = items.map((item, itemIndex) => {
+      const task = /^\s*\[([ xX])\](?:\s+|$)/.exec(item);
+      const text = task === null ? item : item.slice(task[0].length);
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("li", { children: [
+        task === null ? null : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("input", { type: "checkbox", disabled: true, readOnly: true, checked: (task[1] ?? " ") !== " " }),
+        text.trim().length === 0 ? null : renderInline(text, allowInlineImages)
+      ] }, `li-${String(itemIndex)}`);
+    });
     return {
       node: ordered ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("ol", { children }, `ol-${String(start)}`) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("ul", { children }, `ul-${String(start)}`),
       next: index
@@ -36574,3 +36581,4 @@ react/cjs/react-jsx-runtime.development.js:
    * LICENSE file in the root directory of this source tree.
    *)
 */
+//# sourceMappingURL=panel.js.map

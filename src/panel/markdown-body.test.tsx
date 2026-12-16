@@ -59,3 +59,19 @@ describe('MarkdownBody 图片', () => {
     expect(markup).toContain('<code>![a](b)</code>')
   })
 })
+
+describe('MarkdownBody 任务列表', () => {
+  it('把 `- [ ]` / `- [x]` 渲染成只读复选框', () => {
+    const markup = render('- [ ] 未完成\n- [x] 已完成\n- [X] 大写完成')
+
+    const inputs = markup.match(/<input[^>]*>/g) ?? []
+    expect(inputs).toHaveLength(3)
+    expect(inputs.every((tag) => tag.includes('type="checkbox"'))).toBe(true)
+    expect(inputs.every((tag) => tag.includes('disabled'))).toBe(true)
+    expect(inputs.filter((tag) => tag.includes('checked'))).toHaveLength(2)
+    expect(markup).not.toContain('[ ]')
+    expect(markup).not.toContain('[x]')
+    expect(markup).not.toContain('[X]')
+    expect(markup).toContain('未完成')
+  })
+})

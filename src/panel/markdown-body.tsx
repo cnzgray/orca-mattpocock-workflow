@@ -238,11 +238,18 @@ function renderList(
     index += 1
   }
 
-  const children = items.map((item, itemIndex) => (
-    <li key={`li-${String(itemIndex)}`}>
-      {item.trim().length === 0 ? null : renderInline(item, allowInlineImages)}
-    </li>
-  ))
+  const children = items.map((item, itemIndex) => {
+    const task = /^\s*\[([ xX])\](?:\s+|$)/.exec(item)
+    const text = task === null ? item : item.slice(task[0].length)
+    return (
+      <li key={`li-${String(itemIndex)}`}>
+        {task === null ? null : (
+          <input type="checkbox" disabled readOnly checked={(task[1] ?? ' ') !== ' '} />
+        )}
+        {text.trim().length === 0 ? null : renderInline(text, allowInlineImages)}
+      </li>
+    )
+  })
 
   return {
     node: ordered ? <ol key={`ol-${String(start)}`}>{children}</ol> : <ul key={`ul-${String(start)}`}>{children}</ul>,
