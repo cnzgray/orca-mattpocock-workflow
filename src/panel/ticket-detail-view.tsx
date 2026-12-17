@@ -28,6 +28,7 @@ import type {
 } from '../protocol/tracker.ts'
 import { authorName, authorTitle } from './author-text.ts'
 import { errorText } from './error-text.ts'
+import { ExternalLink } from './external-link.tsx'
 import { useMessages } from './i18n.ts'
 import { ChevronLeftIcon, RefreshIcon } from './icons.tsx'
 import type { PromptCopy, PromptCopyState } from './injection.ts'
@@ -336,17 +337,15 @@ function DetailHeader(props: {
           {props.refText}
         </span>
       ) : (
-        <a
+        <ExternalLink
           data-testid="detail-ref"
           data-hover="link"
           href={url}
-          target="_blank"
-          rel="noopener noreferrer"
           title={t('detail.openInBrowser', { url })}
           style={DETAIL_REF_LINK_STYLE}
         >
           {props.refText}
-        </a>
+        </ExternalLink>
       )}
       {detail === null ? null : (
         <span data-testid="detail-backend" style={BACKEND_BADGE_STYLE}>

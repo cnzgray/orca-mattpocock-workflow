@@ -18,6 +18,7 @@ import { ERROR_CODES, RPC_METHODS, type RpcResult } from '../protocol/tracker.ts
 import { createAvatarService } from './avatar-service.ts'
 import { createBackendResolver } from './backend-resolver.ts'
 import { createEnvCheckService } from './env-check-service.ts'
+import { createLinkOpenService } from './link-open-service.ts'
 import { createLog, type LogSink } from './log.ts'
 import type { OrcaWorkerApi } from './orca-types.ts'
 import { createProbeDeadline, ENV_PROBE_TIMEOUT_MS } from './probe-deadline.ts'
@@ -96,6 +97,13 @@ export default function activate(orca: OrcaWorkerApi): void {
   })
 
   const workspace = createWorkspaceResolver(orca.host, orca.storage)
+  const linkOpen = createLinkOpenService({
+    run,
+    getWorkspaceRoot: async () => {
+      const resolution = await workspace.resolve()
+      return resolution.status === 'resolved' ? resolution.root : null
+    },
+  })
 
   // 技能命令写法：手动设置优先，其次探测宿主里在跑的 agent，最后用记住的写法。
   // 探测要 agent:read 能力，没授权时只降级，不影响复制提示词。
@@ -137,6 +145,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     envCheck,
     workspace,
     avatar,
+    linkOpen,
     skillCommand,
     log,
   })

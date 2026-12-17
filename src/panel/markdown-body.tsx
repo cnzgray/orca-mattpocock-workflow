@@ -3,12 +3,13 @@
  *
  * 只渲染不改写：原文原样交给解析器，不做任何替换。工单内容来自远端，按不可信输入处理：
  * 不解析原始 HTML（`<script>`、`<img onerror>` 等都按文字显示），链接地址只放行
- * http(s) 与 mailto，链接一律在新窗口打开，不在面板里跳转。
+ * http(s) 与 mailto，链接默认经 Orca 标签页打开、修饰键经外部浏览器打开，不在面板里跳转。
  *
  * 自己写解析器而不是引第三方库：插件不新增依赖，也就不必为一段渲染引入供应链。
  */
 import * as React from 'react'
 
+import { ExternalLink } from './external-link.tsx'
 import { MARKDOWN_ATTRIBUTE } from './task-panel-styles.ts'
 
 /**
@@ -348,7 +349,3 @@ function isSafeUrl(href: string): boolean {
   return SAFE_PROTOCOL.test(href)
 }
 
-/** 外链一律新窗口打开，并断开 opener。 */
-function ExternalLink(props: React.AnchorHTMLAttributes<HTMLAnchorElement>): React.ReactElement {
-  return <a {...props} target="_blank" rel="noopener noreferrer" />
-}

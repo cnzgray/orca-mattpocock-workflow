@@ -368,3 +368,77 @@ describe('工单详情的手动技能入口', () => {
     expect((mustFind('manual-copy') as HTMLTextAreaElement).value).toBe('/research #18')
   })
 })
+
+describe('工单详情里的外链打开', () => {
+  afterEach(() => {
+    delete window.orca
+  })
+
+  function stubLinkOpen(): ReturnType<typeof vi.fn> {
+    const request = vi.fn(
+      async (_name: string, input: unknown) => {
+        const destination = (input as { destination: string }).destination
+        return { ok: true, result: { opened: true, destination } }
+      },
+    )
+    window.orca = {
+      plugin: { request },
+    } as unknown as NonNullable<Window['orca']>
+    return request
+  }
+
+  async function dispatchClick(target: Element, init: MouseEventInit = {}): Promise<MouseEvent> {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init })
+    await settleWith(() => {
+      target.dispatchEvent(event)
+    })
+    await settleWith(() => undefined)
+    return event
+  }
+
+  it('默认点击头部工单编号由 worker 在 Orca 标签页打开', async () => {
+    const request = stubLinkOpen()
+    await render(
+      view(
+        clientWith({
+          getDetail: async () =>
+            ok(makeDetail({ url: 'https://example.com/issues/18' })),
+        }),
+      ),
+    )
+
+    const ref = mustFind('detail-ref')
+    expect(ref.tagName).toBe('A')
+    const event = await dispatchClick(ref)
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(request).toHaveBeenCalledWith(
+      'link.open',
+      { url: 'https://example.com/issues/18', destination: 'orca' },
+      expect.anything(),
+    )
+  })
+
+  it('按 Orca 的修饰键点击正文 Markdown 链接时由 worker 在外部打开', async () => {
+    const request = stubLinkOpen()
+    await render(
+      view(
+        clientWith({
+          getDetail: async () =>
+            ok(makeDetail({ body: '看 [文档](https://example.com/doc) 说明' })),
+        }),
+      ),
+    )
+
+    const link = mustFind('detail-body').querySelector('a')
+    expect(link).not.toBeNull()
+    const event = await dispatchClick(link!, { shiftKey: true, metaKey: true, ctrlKey: true })
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(request).toHaveBeenCalledWith(
+      'link.open',
+      { url: 'https://example.com/doc', destination: 'external' },
+      expect.anything(),
+    )
+  })
+})

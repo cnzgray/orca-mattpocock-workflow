@@ -223,12 +223,17 @@ and a guessed URL would not open. The link travels with the list snapshot and th
 store; old cached tickets without the field are treated as having no link and fill in after a
 refresh. Local Markdown has no remote link.
 
-Clicking a ticket number in the list copies the ticket link; the number in the detail header still
-opens the browser, with a separate "Copy link" button next to it. The snapshot fields are
+Clicking a ticket number in the list copies the ticket link; the number in the detail header opens
+in an Orca browser tab by default (the worker runs `orca tab create` in the current workspace), or
+in the external browser with Orca's modifier click (Shift+Cmd on macOS, Shift+Ctrl elsewhere) or the
+middle mouse button (the worker uses the system opener), with a separate "Copy link" button next to
+it. The snapshot fields are
 `Ticket.url` / `TicketSnapshot.url`, both optional.
 
 Code: `src/adapters/github/tracker.ts` (GraphQL node fields), `src/adapters/gitlab/parse.ts` and
-`src/adapters/gitea/parse.ts` (list parsing), `src/panel/ticket-list.tsx` (the copy entry point).
+`src/adapters/gitea/parse.ts` (list parsing), `src/panel/ticket-list.tsx` (the copy entry point),
+`src/panel/external-link.tsx` (click and modifier routing) and `src/worker/link-open-service.ts`
+(opening links in an Orca tab or the external browser).
 Introduced in #17.
 
 _Avoid_: calling the number text (`#15`) a ticket link — it is a reference and does not open

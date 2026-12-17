@@ -17,6 +17,7 @@ import {
   ENV_REMEDY_STYLE,
 } from './env-check-styles.ts'
 import { envCheckTitle } from './env-check-text.ts'
+import { ExternalLink } from './external-link.tsx'
 import { useMessages, type Translate } from './i18n.ts'
 import { usePromptCopy, type PromptCopy } from './injection.ts'
 import { PromptCopyArea } from './prompt-copy.tsx'
@@ -65,15 +66,13 @@ export function RemedySection(props: {
       </div>
       <RemedyActionView action={content.action} handlers={props.handlers} />
       {content.link === undefined ? null : (
-        <a
+        <ExternalLink
           data-testid="env-remedy-link"
           href={content.link.href}
-          target="_blank"
-          rel="noreferrer"
           style={ENV_REMEDY_LINK_STYLE}
         >
           {content.link.label}
-        </a>
+        </ExternalLink>
       )}
     </div>
   )

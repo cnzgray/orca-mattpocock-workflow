@@ -122,6 +122,14 @@ The MattWorkflow panel in Orca's right sidebar (`ui: "html"`, a React app runnin
   `language` setting read by `i18n.ts`.
 - `theme.css`: maps the host-injected `--orca-*` tokens to the panel's own `--mwf-*` variables; light
   and dark follow the host.
+- `external-link.tsx`: the external-link anchor. The panel iframe is `sandbox="allow-scripts"`, so a
+  plain `target="_blank"` link is blocked by the host; http(s) and mailto links go through the
+  worker's `link.open`: a plain click opens an Orca browser tab in the current workspace (`orca tab
+  create`), Orca's modifier click (Shift+Cmd on macOS, Shift+Ctrl elsewhere) or the middle mouse
+  button opens the external browser (system opener), and mailto always opens externally, without
+  depending on Orca's open-links-in-app setting; relative links keep their default browser behavior.
+  The detail header reference, Markdown bodies and comments, worktree result links and environment
+  check links share it.
 - `markdown-body.tsx`: a small built-in Markdown renderer. Ticket bodies are untrusted input, so raw
   HTML is never parsed and links allow only http(s) and mailto. GitLab details inline uploaded
   attachments as `data:image/` rasters; the renderer draws such data URLs as `img` only when the detail

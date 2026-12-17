@@ -87,6 +87,12 @@ Orca 右侧栏里的 MattWorkflow 面板（`ui: "html"`，独立 frame 里跑的
   窄侧栏里顶栏宽度不被最长文案撑开；点外部收起，Esc 只收菜单。它写的就是 `i18n.ts` 读的
   `language` 设置。
 - `theme.css`：把宿主注入的 `--orca-*` 令牌映射成面板自己的 `--mwf-*` 变量；深浅色跟随宿主。
+- `external-link.tsx`：外链锚点。面板 iframe 只有 `sandbox="allow-scripts"`，普通
+  `target="_blank"` 会被宿主拦下打不开；http(s) 与 mailto 链接经 worker 的 `link.open` 打开：
+  默认点击在 Orca 当前工作区新开浏览器标签页（`orca tab create`），按 Orca 的修饰键
+  （macOS Shift+Cmd，其他平台 Shift+Ctrl）或鼠标中键在外部浏览器打开（系统默认打开命令），
+  mailto 始终外部打开，不依赖 Orca 的站内打开设置；相对地址保留浏览器默认行为。详情头部编号、
+  Markdown 正文与评论、worktree 结果链接和环境检查链接共用它。
 - `markdown-body.tsx`：自带的极简 Markdown 渲染器。工单正文是不可信输入，因此不解析原始
   HTML，链接只放行 http(s) 与 mailto。GitLab 详情会把上传附件内联成 `data:image/` 位图；
   渲染器只在详情明确启用时把这类 data URL 画成 `img`，其它后端的图片语法保持「`!` + 链接」。

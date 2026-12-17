@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { LINK_OPEN_METHOD } from '../protocol/link-open.ts'
 import { RPC_METHODS, type RpcResult } from '../protocol/tracker.ts'
 import type { AvatarService } from './avatar-service.ts'
 import type { EnvCheckService } from './env-check-service.ts'
+import type { LinkOpenService } from './link-open-service.ts'
 import type { LogSink } from './log.ts'
 import type { OrcaPanelRequestHandler, OrcaWorkerApi } from './orca-types.ts'
 import { refreshWorkspace } from './main.ts'
@@ -57,6 +59,7 @@ function recordingServices(): {
   readonly worktree: TicketWorktreeService
   readonly envCheck: EnvCheckService
   readonly avatar: AvatarService
+  readonly linkOpen: LinkOpenService
   readonly skillCommand: SkillCommandService
   readonly seen: { method: string; params: unknown }[]
 } {
@@ -75,6 +78,15 @@ function recordingServices(): {
     worktree: { handle: (method, params) => record(method, params) },
     envCheck: { handle: (method, params) => record(method, params) },
     avatar: { read: (params) => record('avatar.read', params) },
+    linkOpen: {
+      handle: (input) => {
+        seen.push({ method: LINK_OPEN_METHOD, params: input })
+        return Promise.resolve({
+          ok: true,
+          result: { opened: true, destination: 'orca' as const },
+        })
+      },
+    },
     skillCommand: {
       resolve: () => Promise.resolve({ style: 'claude' as const, source: 'default' as const }),
     },
@@ -124,12 +136,42 @@ describe('面板 RPC 桥', () => {
       worktree: services.worktree,
       envCheck: services.envCheck,
       avatar: services.avatar,
+      linkOpen: services.linkOpen,
       skillCommand: services.skillCommand,
       workspace: createWorkspaceResolver(orca.host),
       log,
     })
 
     expect([...handlers.keys()]).toEqual(expect.arrayContaining([...Object.values(RPC_METHODS)]))
+    expect(handlers.has(LINK_OPEN_METHOD)).toBe(true)
+  })
+
+  it('link.open 把入参原样交给外链打开服务', async () => {
+    const { orca, handlers } = fakeOrca()
+    const services = recordingServices()
+
+    registerRpcHandlers(orca, {
+      snapshot: services.snapshot,
+      ticket: services.ticket,
+      worktree: services.worktree,
+      envCheck: services.envCheck,
+      avatar: services.avatar,
+      linkOpen: services.linkOpen,
+      skillCommand: services.skillCommand,
+      workspace: createWorkspaceResolver(orca.host),
+      log,
+    })
+
+    const result = await handlers.get(LINK_OPEN_METHOD)?.(
+      { url: 'https://example.com', destination: 'orca' },
+      panelContext,
+    )
+
+    expect(result).toEqual({ ok: true, result: { opened: true, destination: 'orca' } })
+    expect(services.seen.at(-1)).toEqual({
+      method: LINK_OPEN_METHOD,
+      params: { url: 'https://example.com', destination: 'orca' },
+    })
   })
 
   it('入池技能安装是独立的一个处理器', () => {
@@ -142,6 +184,7 @@ describe('面板 RPC 桥', () => {
       worktree: services.worktree,
       envCheck: services.envCheck,
       avatar: services.avatar,
+      linkOpen: services.linkOpen,
       skillCommand: services.skillCommand,
       workspace: createWorkspaceResolver(orca.host),
       log,
@@ -175,6 +218,7 @@ describe('面板 RPC 桥', () => {
       worktree: services.worktree,
       envCheck: services.envCheck,
       avatar: services.avatar,
+      linkOpen: services.linkOpen,
       skillCommand: services.skillCommand,
       workspace: createWorkspaceResolver(host),
       log,
@@ -202,6 +246,7 @@ describe('面板 RPC 桥', () => {
       worktree: services.worktree,
       envCheck: services.envCheck,
       avatar: services.avatar,
+      linkOpen: services.linkOpen,
       skillCommand: services.skillCommand,
       workspace: createWorkspaceResolver(orca.host),
       log,
@@ -230,6 +275,7 @@ describe('面板 RPC 桥', () => {
       worktree: services.worktree,
       envCheck: services.envCheck,
       avatar: services.avatar,
+      linkOpen: services.linkOpen,
       skillCommand: services.skillCommand,
       workspace,
       log,
@@ -267,6 +313,7 @@ describe('面板 RPC 桥', () => {
       worktree: services.worktree,
       envCheck: services.envCheck,
       avatar: services.avatar,
+      linkOpen: services.linkOpen,
       skillCommand: services.skillCommand,
       workspace: createWorkspaceResolver(ambiguousHost()),
       log: recordingLog,
@@ -302,6 +349,7 @@ describe('面板 RPC 桥', () => {
       worktree: services.worktree,
       envCheck: services.envCheck,
       avatar: services.avatar,
+      linkOpen: services.linkOpen,
       skillCommand: services.skillCommand,
       workspace: createWorkspaceResolver(ambiguousHost()),
       log,

@@ -14,6 +14,7 @@ import type { BackendKind } from '../protocol/backend.ts'
 import type { ErrorCode, RpcErrorBody, TicketSnapshot, TicketWorktreeResult } from '../protocol/tracker.ts'
 import { copyText } from './clipboard.ts'
 import { errorText, isEnvIssue } from './error-text.ts'
+import { ExternalLink } from './external-link.tsx'
 import { useMessages, type Translate } from './i18n.ts'
 import { PlusIcon } from './icons.tsx'
 import type { PanelClient } from './transport.ts'
@@ -243,15 +244,13 @@ function WorktreeSuccess(props: {
       </div>
       <div style={LINE_STYLE}>
         <span style={LABEL_STYLE}>{t('worktree.reference')}</span>
-        <a
+        <ExternalLink
           data-testid="worktree-reference"
           href={result.reference}
-          target="_blank"
-          rel="noopener noreferrer"
           style={LINK_STYLE}
         >
           {result.reference}
-        </a>
+        </ExternalLink>
         <button
           type="button"
           data-testid="worktree-copy-path"

@@ -8,6 +8,12 @@
  */
 import type { EnvCheckReport } from '../protocol/env-check.ts'
 import {
+  LINK_OPEN_METHOD,
+  type LinkOpenDestination,
+  type LinkOpenParams,
+  type LinkOpenResult,
+} from '../protocol/link-open.ts'
+import {
   SKILL_COMMAND_METHOD,
   SKILL_COMMAND_SOURCES,
   SKILL_COMMAND_STYLES,
@@ -257,6 +263,22 @@ export function installSkills(
   request: RequestLike = defaultRequest,
 ): Promise<RpcResult<SkillsInstallResult>> {
   return call(request, SKILLS_INSTALL_METHOD, {}, isSkillsInstallResult)
+}
+
+/**
+ * 让 worker 打开一个外链：在 Orca 当前工作区新开浏览器标签页，或用外部浏览器打开。
+ * @param url - 链接地址。
+ * @param destination - `orca` 或 `external`。
+ * @param request - 请求实现，默认用 `orca.plugin.request`。
+ * @returns 打开结果；失败时带可直接显示的诊断。
+ */
+export function requestOpenLink(
+  url: string,
+  destination: LinkOpenDestination,
+  request: RequestLike = defaultRequest,
+): Promise<RpcResult<LinkOpenResult>> {
+  const params: LinkOpenParams = { url, destination }
+  return call(request, LINK_OPEN_METHOD, params, isLinkOpenResult)
 }
 
 /**
@@ -672,6 +694,18 @@ function isTicketOptions(value: unknown): value is TicketOptions {
       (user.name === null || typeof user.name === 'string'),
   )
   return labelsValid && assigneesValid
+}
+
+function isLinkOpenResult(value: unknown): value is RpcResult<LinkOpenResult> {
+  return isRpcResult(
+    value,
+    (payload): payload is LinkOpenResult =>
+      typeof payload === 'object' &&
+      payload !== null &&
+      typeof (payload as Record<string, unknown>)['opened'] === 'boolean' &&
+      ((payload as Record<string, unknown>)['destination'] === 'orca' ||
+        (payload as Record<string, unknown>)['destination'] === 'external'),
+  )
 }
 
 function isSkillsInstallResult(value: unknown): value is RpcResult<SkillsInstallResult> {

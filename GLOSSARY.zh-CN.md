@@ -172,11 +172,15 @@ GitLab 取 `web_url`，Gitea 取 `html_url`。面板不按主机名与项目路�
 子路径下，拼出来的地址会点不开。链接随列表快照与本地快照库进出，旧缓存没有这个字段时按
 「没有链接」处理，刷新后补齐。本地 Markdown 没有远端链接。
 
-列表里点编号复制工单链接；详情头部的编号仍然在浏览器打开，旁边另有「复制链接」按钮。
+列表里点编号复制工单链接；详情头部的编号默认在 Orca 浏览器标签页打开（worker 在当前工作区执行
+`orca tab create`），按 Orca 的修饰键点击（macOS Shift+Cmd，其他平台 Shift+Ctrl）或鼠标中键在
+外部浏览器打开（worker 调系统默认打开命令），旁边另有「复制链接」按钮。
 快照字段是 `Ticket.url` / `TicketSnapshot.url`，均可省略。
 
 代码：`src/adapters/github/tracker.ts`（GraphQL 节点字段）、`src/adapters/gitlab/parse.ts` 与
-`src/adapters/gitea/parse.ts`（列表解析）、`src/panel/ticket-list.tsx`（编号复制入口）。
+`src/adapters/gitea/parse.ts`（列表解析）、`src/panel/ticket-list.tsx`（编号复制入口）、
+`src/panel/external-link.tsx`（点击与修饰键路由）与 `src/worker/link-open-service.ts`
+（在 Orca 标签页或外部浏览器打开链接）。
 引入于 #17。
 
 _避免_：把编号文本（`#15`）叫成工单链接——它是引用，不能直接打开；也避免让面板自己拼 URL。

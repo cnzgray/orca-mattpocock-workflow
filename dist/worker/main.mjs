@@ -2450,8 +2450,8 @@ async function mapWithConcurrency(items, limit, worker) {
     }
   };
   await Promise.all(Array.from({ length: runners }, run));
-  const failure6 = errors[0];
-  if (failure6 !== void 0) throw failure6;
+  const failure7 = errors[0];
+  if (failure7 !== void 0) throw failure7;
   return items.map((_, index) => {
     const result = results.get(index);
     if (result === void 0) throw new Error("\u5E76\u53D1\u6620\u5C04\u6CA1\u6709\u8FD4\u56DE\u7ED3\u679C");
@@ -6099,6 +6099,130 @@ function failure2(code, message) {
   return { ok: false, error: { code, message } };
 }
 
+// src/worker/link-open-service.ts
+var LINK_OPEN_TIMEOUT_MS = 15e3;
+var MAX_URL_LENGTH = 8192;
+function createLinkOpenService(deps) {
+  return {
+    handle(input) {
+      return openLink(deps, input);
+    }
+  };
+}
+async function openLink(deps, input) {
+  if (!isRecord(input)) {
+    return failure3(ERROR_CODES.invalidParams, "\u7F3A\u5C11\u94FE\u63A5\u5730\u5740\u4E0E\u6253\u5F00\u65B9\u5F0F\u3002");
+  }
+  const destination = input["destination"];
+  if (destination !== "orca" && destination !== "external") {
+    return failure3(ERROR_CODES.invalidParams, "\u6253\u5F00\u65B9\u5F0F\u53EA\u80FD\u662F orca \u6216 external\u3002");
+  }
+  const url = normalizeUrl(input["url"], destination);
+  if (url === void 0) {
+    return failure3(
+      ERROR_CODES.invalidParams,
+      destination === "orca" ? "\u53EA\u80FD\u6253\u5F00 http(s) \u94FE\u63A5\u3002" : "\u53EA\u80FD\u6253\u5F00 http(s) \u6216 mailto \u94FE\u63A5\u3002"
+    );
+  }
+  return destination === "orca" ? await openInOrca(deps, url) : await openExternal(deps, url);
+}
+function normalizeUrl(raw, destination) {
+  if (typeof raw !== "string") return void 0;
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.length > MAX_URL_LENGTH) return void 0;
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return void 0;
+  }
+  if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+  if (destination === "external" && parsed.protocol === "mailto:") return parsed.href;
+  return void 0;
+}
+async function openInOrca(deps, url) {
+  const workspaceRoot = await deps.getWorkspaceRoot().catch(() => null);
+  const cli = await resolveOrcaCli(deps.run, {
+    ...deps.candidates === void 0 ? {} : { candidates: deps.candidates() },
+    ...workspaceRoot === null ? {} : { cwd: workspaceRoot }
+  });
+  if (cli === void 0) {
+    return failure3(
+      ERROR_CODES.orcaMissing,
+      "\u672A\u627E\u5230 Orca \u547D\u4EE4\u884C\uFF0C\u8BF7\u5148\u5B89\u88C5 Orca \u6216\u5728\u73AF\u5883\u68C0\u67E5\u91CC\u8BBE\u7F6E ORCA_CLI_COMMAND\u3002"
+    );
+  }
+  const args = [
+    "tab",
+    "create",
+    "--url",
+    url,
+    ...workspaceRoot === null ? [] : ["--worktree", `path:${workspaceRoot}`],
+    "--focus",
+    "--json"
+  ];
+  try {
+    const output = await deps.run(cli.command, args, {
+      ...workspaceRoot === null ? {} : { cwd: workspaceRoot },
+      timeoutMs: LINK_OPEN_TIMEOUT_MS
+    });
+    if (!tabCreated(output.stdout)) {
+      return failure3(ERROR_CODES.internal, "Orca \u8FD4\u56DE\u7684\u6D4F\u89C8\u5668\u6807\u7B7E\u9875\u521B\u5EFA\u7ED3\u679C\u683C\u5F0F\u4E0D\u6B63\u786E\u3002");
+    }
+    return { ok: true, result: { opened: true, destination: "orca" } };
+  } catch (error) {
+    return failure3(ERROR_CODES.internal, `\u5728 Orca \u4E2D\u6253\u5F00\u94FE\u63A5\u5931\u8D25\uFF1A${cliFailureDetail(error)}`);
+  }
+}
+async function openExternal(deps, url) {
+  const platform = deps.platform ?? process.platform;
+  const [command, args] = externalOpenCommand(url, platform);
+  try {
+    await deps.run(command, args, { timeoutMs: LINK_OPEN_TIMEOUT_MS });
+    return { ok: true, result: { opened: true, destination: "external" } };
+  } catch (error) {
+    return failure3(ERROR_CODES.internal, `\u5728\u5916\u90E8\u6D4F\u89C8\u5668\u4E2D\u6253\u5F00\u94FE\u63A5\u5931\u8D25\uFF1A${cliFailureDetail(error)}`);
+  }
+}
+function externalOpenCommand(url, platform) {
+  if (platform === "darwin") return ["open", [url]];
+  if (platform === "win32") return ["cmd.exe", ["/d", "/s", "/c", `start "" "${url}"`]];
+  return ["xdg-open", [url]];
+}
+function tabCreated(stdout) {
+  try {
+    const value = JSON.parse(stdout);
+    if (!isRecord(value) || value["ok"] !== true) return false;
+    const result = value["result"];
+    return isRecord(result) && typeof result["browserPageId"] === "string" && result["browserPageId"].length > 0;
+  } catch {
+    return false;
+  }
+}
+function cliFailureDetail(error) {
+  if (error instanceof CommandError) {
+    const envelope = parseErrorEnvelope(error.stdout);
+    return envelope ?? commandFailureDetail(error);
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+function parseErrorEnvelope(stdout) {
+  try {
+    const value = JSON.parse(stdout);
+    if (!isRecord(value) || !isRecord(value["error"])) return void 0;
+    const message = value["error"]["message"];
+    if (typeof message !== "string" || message.length === 0) return void 0;
+    const code = value["error"]["code"];
+    const text = typeof code === "string" && code.length > 0 ? `${code}: ${message}` : message;
+    return text.length > 200 ? `${text.slice(0, 200)}\u2026` : text;
+  } catch {
+    return void 0;
+  }
+}
+function failure3(code, message) {
+  return { ok: false, error: { code, message } };
+}
+
 // src/worker/log.ts
 function createLog(orca) {
   return (level, event, fields) => {
@@ -6176,6 +6300,9 @@ async function directoryExists(path) {
     return error.code !== "ENOENT";
   }
 }
+
+// src/protocol/link-open.ts
+var LINK_OPEN_METHOD = "link.open";
 
 // src/protocol/skill-command.ts
 var SKILL_COMMAND_STYLES = ["claude", "omp", "codex"];
@@ -6398,6 +6525,7 @@ function registerRpcHandlers(orca, deps) {
     await deps.workspace.prefer(target.path);
     return { ok: true, result: { opened: true, path: target.path } };
   });
+  orca.panels.handle(LINK_OPEN_METHOD, (input) => deps.linkOpen.handle(input));
   orca.panels.handle(SKILL_INSTALL_REQUEST, async () => {
     try {
       return { ok: true, result: await installPoolSkills() };
@@ -7253,11 +7381,11 @@ function createSnapshotService(deps) {
   return {
     async handle(method, params) {
       if (!isSnapshotMethod(method)) {
-        return failure3(ERROR_CODES.unknownMethod, `\u672A\u77E5\u65B9\u6CD5\uFF1A${method}`);
+        return failure4(ERROR_CODES.unknownMethod, `\u672A\u77E5\u65B9\u6CD5\uFF1A${method}`);
       }
       const workspaceRoot = readWorkspaceRoot2(params);
       if (workspaceRoot === void 0) {
-        return failure3(ERROR_CODES.invalidParams, "\u7F3A\u5C11\u975E\u7A7A\u7684 workspaceRoot \u53C2\u6570\u3002");
+        return failure4(ERROR_CODES.invalidParams, "\u7F3A\u5C11\u975E\u7A7A\u7684 workspaceRoot \u53C2\u6570\u3002");
       }
       const target = { scopeRoot: await scopeOf(deps, workspaceRoot), workspaceRoot };
       if (method === RPC_METHODS.snapshotGet) {
@@ -7699,7 +7827,7 @@ async function appendPage(deps, cache, loading, target, guard) {
     );
     if (!refreshed.ok) return refreshed;
     if (refreshed.result.kind !== "snapshot") {
-      return failure3(ERROR_CODES.internal, "\u5168\u91CF\u5237\u65B0\u6CA1\u6709\u8FD4\u56DE\u6574\u4EFD\u5FEB\u7167\u3002");
+      return failure4(ERROR_CODES.internal, "\u5168\u91CF\u5237\u65B0\u6CA1\u6709\u8FD4\u56DE\u6574\u4EFD\u5FEB\u7167\u3002");
     }
     return { ok: true, result: refreshed.result.snapshot };
   }
@@ -7713,7 +7841,7 @@ async function appendPage(deps, cache, loading, target, guard) {
   if (cache.get(key) !== entry) {
     const current = cache.get(key);
     if (current === void 0) {
-      return failure3(ERROR_CODES.internal, "\u52A0\u8F7D\u66F4\u591A\u65F6\u7F13\u5B58\u88AB\u6E05\u7A7A\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u5DE5\u5355\u3002");
+      return failure4(ERROR_CODES.internal, "\u52A0\u8F7D\u66F4\u591A\u65F6\u7F13\u5B58\u88AB\u6E05\u7A7A\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u5DE5\u5355\u3002");
     }
     return { ok: true, result: current.snapshot };
   }
@@ -7756,7 +7884,7 @@ async function fetchAndCache(deps, cache, target) {
       code: mapped.code,
       durationMs: Math.max(0, deps.now() - startedAt)
     });
-    return failure3(mapped.code, mapped.message);
+    return failure4(mapped.code, mapped.message);
   }
 }
 async function publish(deps, cache, target, resolved2, raw, startedAt, mode, blockerTargets, options) {
@@ -7829,7 +7957,7 @@ async function keepOldSnapshot(deps, cache, target, mapped, startedAt) {
     return { ok: true, result: snapshot2 };
   }
   const hit = await readStoredFor(deps, target.scopeRoot, target.workspaceRoot);
-  if (hit === void 0) return failure3(mapped.code, mapped.message);
+  if (hit === void 0) return failure4(mapped.code, mapped.message);
   const snapshot = buildStoredSnapshot(deps, hit.entry, { stale: true, refreshError });
   cache.set(hit.key, storedEntry(hit.entry, null, snapshot));
   deps.log("warn", LOG_EVENTS.snapshot, {
@@ -7864,7 +7992,7 @@ async function finalize(deps, cache, target, entry, resolver) {
   const wanted = entry.blockerTargets === null ? null : new Set(entry.blockerTargets);
   const targets = entry.snapshot.tickets.filter((ticket) => ticket.state === "open" && (wanted === null || wanted.has(ticket.ref))).map((ticket) => ({ ref: ticket.ref, number: ticket.number }));
   let settled;
-  let failure6 = null;
+  let failure7 = null;
   try {
     const native = await resolver(target.workspaceRoot, targets);
     const tickets = withSkillActions(
@@ -7889,7 +8017,7 @@ async function finalize(deps, cache, target, entry, resolver) {
       revision: entry.snapshot.revision
     };
   } catch (error) {
-    failure6 = mapError(error);
+    failure7 = mapError(error);
     settled = { ...entry.snapshot, blockersFinalized: true };
   }
   const key = storeKeyOf(entry.kind, entry.scopeRoot, entry.workspaceRoot);
@@ -7898,11 +8026,11 @@ async function finalize(deps, cache, target, entry, resolver) {
     entry.snapshot = settled;
     entry.pending = null;
   }
-  deps.log(failure6 === null ? "info" : "warn", LOG_EVENTS.snapshot, {
-    result: failure6 === null ? "ok" : "error",
+  deps.log(failure7 === null ? "info" : "warn", LOG_EVENTS.snapshot, {
+    result: failure7 === null ? "ok" : "error",
     backend: entry.kind,
     stage: SNAPSHOT_STAGES.blockers,
-    ...failure6 === null ? {} : { code: failure6.code },
+    ...failure7 === null ? {} : { code: failure7.code },
     durationMs: Math.max(0, deps.now() - startedAt),
     ...stale ? { stale: true } : {}
   });
@@ -7935,7 +8063,7 @@ function mapError(error) {
   }
   return { code: ERROR_CODES.internal, message: "\u8BFB\u53D6\u5DE5\u5355\u65F6\u53D1\u751F\u672A\u9884\u671F\u7684\u9519\u8BEF\u3002" };
 }
-function failure3(code, message) {
+function failure4(code, message) {
   return { ok: false, error: { code, message } };
 }
 
@@ -7961,14 +8089,14 @@ function createTicketService(deps) {
       if (method === RPC_METHODS.ticketUpdate) return update(deps, params);
       if (method === RPC_METHODS.ticketOptions) return readOptions(deps, params);
       if (method === RPC_METHODS.ticketDelete) return remove(deps, params);
-      return Promise.resolve(failure4(ERROR_CODES.unknownMethod, `\u672A\u77E5\u65B9\u6CD5\uFF1A${method}`));
+      return Promise.resolve(failure5(ERROR_CODES.unknownMethod, `\u672A\u77E5\u65B9\u6CD5\uFF1A${method}`));
     }
   };
 }
 async function getDetail(deps, params) {
   const target = readTicketParams(params);
   if (target === void 0) {
-    return failure4(ERROR_CODES.invalidParams, "\u7F3A\u5C11 workspaceRoot\u3001ref \u6216 number \u53C2\u6570\u3002");
+    return failure5(ERROR_CODES.invalidParams, "\u7F3A\u5C11 workspaceRoot\u3001ref \u6216 number \u53C2\u6570\u3002");
   }
   const startedAt = deps.now();
   let kind;
@@ -7988,17 +8116,17 @@ async function getDetail(deps, params) {
   } catch (error) {
     const mapped = mapError2(error);
     logResult(deps, "warn", kind, "get", startedAt, mapped.code);
-    return failure4(mapped.code, mapped.message);
+    return failure5(mapped.code, mapped.message);
   }
 }
 async function update(deps, params) {
   const target = readTicketParams(params);
   if (target === void 0) {
-    return failure4(ERROR_CODES.invalidParams, "\u7F3A\u5C11 workspaceRoot\u3001ref \u6216 number \u53C2\u6570\u3002");
+    return failure5(ERROR_CODES.invalidParams, "\u7F3A\u5C11 workspaceRoot\u3001ref \u6216 number \u53C2\u6570\u3002");
   }
   const patch = readPatch(readField(params, "patch"));
   if (patch === void 0) {
-    return failure4(ERROR_CODES.invalidParams, "patch \u5F62\u72B6\u4E0D\u6B63\u786E\uFF1A\u9700\u8981\u81F3\u5C11\u4E00\u9879\u5DF2\u77E5\u5C5E\u6027\u3002");
+    return failure5(ERROR_CODES.invalidParams, "patch \u5F62\u72B6\u4E0D\u6B63\u786E\uFF1A\u9700\u8981\u81F3\u5C11\u4E00\u9879\u5DF2\u77E5\u5C5E\u6027\u3002");
   }
   const startedAt = deps.now();
   let kind;
@@ -8017,13 +8145,13 @@ async function update(deps, params) {
   } catch (error) {
     const mapped = mapError2(error);
     logResult(deps, "warn", kind, "update", startedAt, mapped.code);
-    return failure4(mapped.code, mapped.message);
+    return failure5(mapped.code, mapped.message);
   }
 }
 async function readOptions(deps, params) {
   const workspaceRoot = readWorkspaceRoot2(params);
   if (workspaceRoot === void 0) {
-    return failure4(ERROR_CODES.invalidParams, "\u7F3A\u5C11 workspaceRoot \u53C2\u6570\u3002");
+    return failure5(ERROR_CODES.invalidParams, "\u7F3A\u5C11 workspaceRoot \u53C2\u6570\u3002");
   }
   const startedAt = deps.now();
   let kind;
@@ -8040,16 +8168,16 @@ async function readOptions(deps, params) {
   } catch (error) {
     const mapped = mapError2(error);
     logResult(deps, "warn", kind, "options", startedAt, mapped.code);
-    return failure4(mapped.code, mapped.message);
+    return failure5(mapped.code, mapped.message);
   }
 }
 async function remove(deps, params) {
   const target = readTicketParams(params);
   if (target === void 0) {
-    return failure4(ERROR_CODES.invalidParams, "\u7F3A\u5C11 workspaceRoot\u3001ref \u6216 number \u53C2\u6570\u3002");
+    return failure5(ERROR_CODES.invalidParams, "\u7F3A\u5C11 workspaceRoot\u3001ref \u6216 number \u53C2\u6570\u3002");
   }
   if (readField(params, "confirm") !== TICKET_DELETE_CONFIRMATION) {
-    return failure4(ERROR_CODES.invalidParams, `\u5220\u9664\u5DE5\u5355\u9700\u8981\u786E\u8BA4\u8BCD ${TICKET_DELETE_CONFIRMATION}\u3002`);
+    return failure5(ERROR_CODES.invalidParams, `\u5220\u9664\u5DE5\u5355\u9700\u8981\u786E\u8BA4\u8BCD ${TICKET_DELETE_CONFIRMATION}\u3002`);
   }
   const startedAt = deps.now();
   let kind;
@@ -8063,7 +8191,7 @@ async function remove(deps, params) {
     if (!await readCanDelete(resolved2.tracker, target.workspaceRoot)) {
       const code = ERROR_CODES.fetchFailed;
       logResult(deps, "warn", kind, "delete", startedAt, code);
-      return failure4(code, `\u6CA1\u6709\u5220\u9664\u8FD9\u5F20\u5DE5\u5355\u7684\u6743\u9650\uFF08${BACKEND_LABELS[kind]}\uFF09\u3002`);
+      return failure5(code, `\u6CA1\u6709\u5220\u9664\u8FD9\u5F20\u5DE5\u5355\u7684\u6743\u9650\uFF08${BACKEND_LABELS[kind]}\uFF09\u3002`);
     }
     const storeKey = await cacheKeyOf(deps, target.workspaceRoot, resolved2.kind);
     await deleteTicket(target.workspaceRoot, referenceOf(target));
@@ -8073,7 +8201,7 @@ async function remove(deps, params) {
   } catch (error) {
     const mapped = mapError2(error);
     logResult(deps, "warn", kind, "delete", startedAt, mapped.code);
-    return failure4(mapped.code, mapped.message);
+    return failure5(mapped.code, mapped.message);
   }
 }
 async function cacheKeyOf(deps, workspaceRoot, kind) {
@@ -8162,7 +8290,7 @@ function referenceOf(target) {
   return { ref: target.ref, number: target.number };
 }
 function unsupported(kind, action) {
-  return failure4(
+  return failure5(
     ERROR_CODES.capabilityUnsupported,
     `\u5F53\u524D\u540E\u7AEF\uFF08${BACKEND_LABELS[kind]}\uFF09\u4E0D\u652F\u6301${action}\u3002`
   );
@@ -8182,7 +8310,7 @@ function logResult(deps, level, kind, action, startedAt, code) {
     durationMs: Math.max(0, deps.now() - startedAt)
   });
 }
-function failure4(code, message) {
+function failure5(code, message) {
   return { ok: false, error: { code, message } };
 }
 
@@ -8364,7 +8492,7 @@ function createTicketWorktreeService(deps) {
   return {
     handle(method, params) {
       if (method !== RPC_METHODS.ticketWorktree) {
-        return Promise.resolve(failure5(ERROR_CODES.unknownMethod, `\u672A\u77E5\u65B9\u6CD5\uFF1A${method}`));
+        return Promise.resolve(failure6(ERROR_CODES.unknownMethod, `\u672A\u77E5\u65B9\u6CD5\uFF1A${method}`));
       }
       return createWorktree(deps, params);
     }
@@ -8373,7 +8501,7 @@ function createTicketWorktreeService(deps) {
 async function createWorktree(deps, params) {
   const target = readTicketParams(params);
   if (target === void 0) {
-    return failure5(ERROR_CODES.invalidParams, "\u7F3A\u5C11 workspaceRoot\u3001ref \u6216 number \u53C2\u6570\u3002");
+    return failure6(ERROR_CODES.invalidParams, "\u7F3A\u5C11 workspaceRoot\u3001ref \u6216 number \u53C2\u6570\u3002");
   }
   const startedAt = deps.now();
   let kind;
@@ -8386,13 +8514,13 @@ async function createWorktree(deps, params) {
     }
     const detail = await fetchDetail(target.workspaceRoot, referenceOf2(target));
     if (detail.url === null) {
-      return failure5(
+      return failure6(
         ERROR_CODES.capabilityUnsupported,
         `\u5DE5\u5355\u6CA1\u6709\u8FDC\u7AEF\u94FE\u63A5\uFF0C\u65E0\u6CD5\u6302\u5230 worktree\uFF08${BACKEND_LABELS[kind]}\uFF09\u3002`
       );
     }
     if (detail.number === null) {
-      return failure5(ERROR_CODES.capabilityUnsupported, "\u5DE5\u5355\u6CA1\u6709\u7F16\u53F7\uFF0C\u65E0\u6CD5\u63A8\u5BFC\u5206\u652F\u540D\u3002");
+      return failure6(ERROR_CODES.capabilityUnsupported, "\u5DE5\u5355\u6CA1\u6709\u7F16\u53F7\uFF0C\u65E0\u6CD5\u63A8\u5BFC\u5206\u652F\u540D\u3002");
     }
     const cli = await resolveOrcaCli(deps.run, {
       ...deps.candidates === void 0 ? {} : { candidates: deps.candidates() },
@@ -8401,7 +8529,7 @@ async function createWorktree(deps, params) {
     if (cli === void 0) {
       const code = ERROR_CODES.orcaMissing;
       logResult2(deps, "warn", kind, "worktree", startedAt, code);
-      return failure5(
+      return failure6(
         code,
         "\u672A\u627E\u5230 Orca \u547D\u4EE4\u884C\uFF0C\u8BF7\u5148\u5B89\u88C5 Orca \u6216\u5728\u73AF\u5883\u68C0\u67E5\u91CC\u8BBE\u7F6E ORCA_CLI_COMMAND\u3002"
       );
@@ -8417,7 +8545,7 @@ async function createWorktree(deps, params) {
     if (current === void 0) {
       const code = ERROR_CODES.worktreeCreateFailed;
       logResult2(deps, "warn", kind, "worktree", startedAt, code);
-      return failure5(code, "\u65E0\u6CD5\u8BC6\u522B\u5F53\u524D\u5DE5\u4F5C\u533A\u6240\u5C5E\u7684\u4ED3\u5E93\uFF0COrca \u6CA1\u6709\u8FD4\u56DE\u4ED3\u5E93 id\u3002");
+      return failure6(code, "\u65E0\u6CD5\u8BC6\u522B\u5F53\u524D\u5DE5\u4F5C\u533A\u6240\u5C5E\u7684\u4ED3\u5E93\uFF0COrca \u6CA1\u6709\u8FD4\u56DE\u4ED3\u5E93 id\u3002");
     }
     const existing = await listExisting(deps, cli, target.workspaceRoot, current.repoId, plan.branch);
     if (existing !== void 0) {
@@ -8432,14 +8560,14 @@ async function createWorktree(deps, params) {
     if (created === void 0) {
       const code = ERROR_CODES.worktreeCreateFailed;
       logResult2(deps, "warn", kind, "worktree", startedAt, code);
-      return failure5(code, "Orca \u8FD4\u56DE\u7684 worktree \u521B\u5EFA\u7ED3\u679C\u683C\u5F0F\u4E0D\u6B63\u786E\u3002");
+      return failure6(code, "Orca \u8FD4\u56DE\u7684 worktree \u521B\u5EFA\u7ED3\u679C\u683C\u5F0F\u4E0D\u6B63\u786E\u3002");
     }
     logResult2(deps, "info", kind, "worktree", startedAt);
     return { ok: true, result: worktreeResultOf(created, detail.url, plan.name, true) };
   } catch (error) {
     const mapped = mapError3(error);
     logResult2(deps, "warn", kind, "worktree", startedAt, mapped.code);
-    return failure5(mapped.code, mapped.message);
+    return failure6(mapped.code, mapped.message);
   }
 }
 async function readCurrentWorktree(deps, cli, workspaceRoot) {
@@ -8472,11 +8600,11 @@ function worktreeResultOf(record, reference, fallbackName, created) {
 }
 var UNSUPPORTED_REFERENCE = /Unsupported reference URL/i;
 function commandDiagnostic(error) {
-  const parsed = parseErrorEnvelope(error.stdout);
+  const parsed = parseErrorEnvelope2(error.stdout);
   if (parsed !== void 0) return parsed;
   return commandFailureDetail(error);
 }
-function parseErrorEnvelope(stdout) {
+function parseErrorEnvelope2(stdout) {
   try {
     const value = JSON.parse(stdout);
     if (!isRecord(value) || !isRecord(value["error"])) return void 0;
@@ -8501,12 +8629,12 @@ function referenceOf2(target) {
 }
 function unsupported2(kind, action) {
   if (kind === "markdown") {
-    return failure5(
+    return failure6(
       ERROR_CODES.capabilityUnsupported,
       "\u672C\u5730\u5DE5\u5355\u6CA1\u6709\u8FDC\u7AEF\u94FE\u63A5\uFF0C\u65E0\u6CD5\u6302\u5230 worktree\u3002"
     );
   }
-  return failure5(
+  return failure6(
     ERROR_CODES.capabilityUnsupported,
     `\u5F53\u524D\u540E\u7AEF\uFF08${BACKEND_LABELS[kind]}\uFF09\u4E0D\u652F\u6301${action}\u3002`
   );
@@ -8549,7 +8677,7 @@ function logResult2(deps, level, kind, action, startedAt, code) {
     durationMs: Math.max(0, deps.now() - startedAt)
   });
 }
-function failure5(code, message) {
+function failure6(code, message) {
   return { ok: false, error: { code, message } };
 }
 
@@ -8830,6 +8958,13 @@ function activate(orca) {
     log
   });
   const workspace = createWorkspaceResolver(orca.host, orca.storage);
+  const linkOpen = createLinkOpenService({
+    run,
+    getWorkspaceRoot: async () => {
+      const resolution = await workspace.resolve();
+      return resolution.status === "resolved" ? resolution.root : null;
+    }
+  });
   const skillCommand = createSkillCommandService({
     getSetting: async (key) => {
       const result = await orca.host.call("settings.get");
@@ -8867,6 +9002,7 @@ function activate(orca) {
     envCheck,
     workspace,
     avatar,
+    linkOpen,
     skillCommand,
     log
   });

@@ -5,6 +5,7 @@
  * 所以这里按协议里的方法名逐个注册，入参与出参形状保持不变。
  */
 import { isRecord } from '../core/json.ts'
+import { LINK_OPEN_METHOD } from '../protocol/link-open.ts'
 import { LOG_EVENTS } from '../protocol/log-events.ts'
 import { SKILL_COMMAND_METHOD } from '../protocol/skill-command.ts'
 import {
@@ -15,6 +16,7 @@ import {
 } from '../protocol/tracker.ts'
 import type { AvatarService } from './avatar-service.ts'
 import type { EnvCheckService } from './env-check-service.ts'
+import type { LinkOpenService } from './link-open-service.ts'
 import type { LogSink } from './log.ts'
 import type { OrcaWorkerApi } from './orca-types.ts'
 import { readWorkspaceRoot } from './rpc-params.ts'
@@ -69,6 +71,7 @@ export interface RpcBridgeDeps {
   readonly envCheck: EnvCheckService
   readonly workspace: WorkspaceResolver
   readonly avatar: AvatarService
+  readonly linkOpen: LinkOpenService
   readonly skillCommand: SkillCommandService
   readonly log: LogSink
 }
@@ -104,6 +107,9 @@ export function registerRpcHandlers(orca: OrcaWorkerApi, deps: RpcBridgeDeps): v
     await deps.workspace.prefer(target.path)
     return { ok: true, result: { opened: true, path: target.path } }
   })
+
+  // 外链打开：Orca 标签页或外部浏览器由 worker 各自走对应通道。
+  orca.panels.handle(LINK_OPEN_METHOD, (input) => deps.linkOpen.handle(input))
 
   orca.panels.handle(SKILL_INSTALL_REQUEST, async () => {
     try {
