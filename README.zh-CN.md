@@ -55,6 +55,21 @@ Orca 插件的能力由宿主给定，下面是本插件在这些边界内给出
 判定语义统一为一套：可接 / 阻塞 / 已关闭、triage 标签（`needs-triage`、`wontfix`、`ready-for-human` …）、
 `Blocked by:` 解析、GitLab 原生阻塞合并。
 
+## 安装和更新入池技能
+
+除了在插件的「环境检查」里安装，也可以用 [Skills CLI](https://github.com/vercel-labs/skills)
+为当前用户全局安装 `mattwf-bug` 和 `mattwf-feature`。需要 Node.js 22.20 或更高版本，且本机 Git 能读取这个私有仓库。
+
+```bash
+npx skills add cnzgray/orca-mattpocock-workflow -g --skill mattwf-bug mattwf-feature
+```
+
+插件升级不会自动更新已安装的技能。用上面的命令安装后，可单独更新这两个技能：
+
+```bash
+npx skills update -g mattwf-bug mattwf-feature
+```
+
 ## 工作区怎么认
 
 Orca 右侧栏是全局的，面板没有「当前会话的工作区」可用。worker 依次尝试：
@@ -242,8 +257,7 @@ orca plugin install cnzgray/orca-mattpocock-workflow@v0.9.4
 - 提示词只能复制，不能直接写进会话：Orca 插件没有会话草稿接口。
 - 上游 matt 技能（`mattpocock/skills`）的正文里写死了 `/命令` 手势；插件只管自己产出的手势，
   上游正文里的写法要改得去那个仓库改。
-- 入池技能（`mattwf-feature`、`mattwf-bug`）靠环境检查里的安装动作写进 agent 技能目录，
-  插件本身不能注册运行时技能。
+- 插件不能注册运行时技能，需通过环境检查或 `npx skills` [安装入池技能](#安装和更新入池技能)。
 - 后端 CLI（`gh` / `glab` / `tea`）在 worker 进程里直接调用，走的是用户 PATH，
   不经过 Orca 自己的 CLI 解析与 WSL 回退。
 

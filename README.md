@@ -70,6 +70,23 @@ provider route Orca recognizes, so the plugin omits `--reference` and puts the t
 Triage semantics are one set: ready / blocked / closed, triage labels (`needs-triage`, `wontfix`,
 `ready-for-human` …), `Blocked by:` parsing and GitLab native blocking merged into the same model.
 
+## Install and update intake skills
+
+As an alternative to the plugin’s environment check, use the [Skills CLI](https://github.com/vercel-labs/skills)
+to install `mattwf-bug` and `mattwf-feature` globally for your user account. This requires Node.js
+22.20 or later and Git access to this private repository.
+
+```bash
+npx skills add cnzgray/orca-mattpocock-workflow -g --skill mattwf-bug mattwf-feature
+```
+
+Upgrading the plugin does not update installed skills. If you installed them with the command above,
+update just these two skills with:
+
+```bash
+npx skills update -g mattwf-bug mattwf-feature
+```
+
 ## How the workspace is resolved
 
 Orca's right sidebar is global, so the panel has no "current session workspace" to read. The worker
@@ -289,8 +306,8 @@ panel.
 - The upstream matt skills (`mattpocock/skills`) hardcode `/command` gestures in their own bodies.
   The plugin only owns the gestures it produces; changing the upstream bodies is a change in that
   repository.
-- Intake skills (`mattwf-feature`, `mattwf-bug`) are written into agent skill directories by the
-  environment check's install action; the plugin cannot register runtime skills itself.
+- The plugin cannot register runtime skills. [Install the intake skills](#install-and-update-intake-skills)
+  through the environment check or `npx skills`.
 - Backend CLIs (`gh` / `glab` / `tea`) are invoked directly inside the worker process using the
   user's PATH, without Orca's own CLI resolution and WSL fallback.
 
