@@ -3,40 +3,20 @@ name: mattwf-bug
 description: Write bug reports as raw tickets; intake only.
 ---
 
-You are writing the bug the user reported into this repository’s ticket pool. This step only files the ticket: no classification, no work.
+## Goal
 
-## Read first
-- The repository's domain glossary: write the title and body in the project's own words.
-- The issue-tracker and triage-label docs the setup skill generated in this repository: confirm which tracker is in use, how to file a ticket, and how labels are written.
+File the reported symptom and any known expectations, reproduction steps and context. Leave reproduction and diagnosis to triage.
+Use the repository's tracker, terminology and ticket language. Summarize the report in the title. Omit empty fields, placeholders, source paths and line numbers.
+Apply only these intake labels: bug, needs-triage.
 
 ## Boundaries
-- Do not read code, reproduce, or locate a root cause; do not split the ticket, create a parent ticket, or declare blocking relations on your own.
-- When the user explicitly says to split into several tickets or merge into one, do exactly that.
-- Slots the user provided are scaffolding only. Treat an unfilled slot as missing information; never put the slot text or an empty title into the ticket.
-- When hard information is missing (symptom, reproduction steps, expected behavior), decide yourself whether to ask: file the ticket when it is enough, otherwise ask first, at most two or three questions.
-- Before filing, search the tracker for open tickets that look like duplicates; if you find any, stop and show the candidates to the user for confirmation.
-- When the user mentions several things at once without saying whether to split or merge, ask first.
-- Follow the language convention of the tickets already in the repository for title and body.
 
-## Images
-- Upload an image the user pasted when it proves the problem.
-- Do not put an image into the ticket when it is unrelated, or when it can be transcribed as text.
-- When an image may contain local paths, accounts, tokens or private data, ask the user before uploading.
-- When the current tracker cannot take images, describe the image in text and remind the user to add it manually.
+- Search open tickets before filing. Show likely duplicates and wait for confirmation. Follow explicit grouping instructions; ask only if grouping is unclear or the report cannot be described accurately.
+- Upload images only when text cannot convey the evidence. If they may expose private data, get consent and redact it first. If uploads are unavailable, describe the evidence safely in text.
+- Intake only: do not inspect code, invent parent or blocking relationships, change assignments or create Things tasks.
 
-## Filing
-- State what it is in one sentence as the title.
-- Organize the body with the structure below; delete any section that has no content:
-  1. What happened
-  2. Expected
-  3. Reproduction steps
-  4. Additional context
-- Do not write file paths or line numbers.
-- Apply these labels: bug, needs-triage.
-- File the ticket the way the tracker docs read above describe.
+## Verify
 
-## After filing
-- Output only the ticket link and one line of next-step suggestion, then stop; do not start working.
-- Write the suggestion as one line: `<client gesture><command> <ticket reference> — <one-line reason>`, with `<client gesture>` matching the user's current client (Claude Code `/`, omp `/skill:`, Codex `$`); use #N for remote backends and a file path for local Markdown.
-- Pick one recommendation from the candidates below, plus at most one alternative:
-- triage <ticket reference> — default; hand the raw ticket to triage, which decides where it goes.
+Read back the tickets from the tracker or local Markdown. Check the count, titles and bodies against the report and verify the intake labels. If a write is uncertain, search before retrying. Report any unresolved discrepancy instead of filing again.
+
+On success, return only the ticket links or local paths. Mention any image the user must add manually.

@@ -1,5 +1,5 @@
 /**
- * 工作流定义：插件自带的入池命令、它们可推荐的下一步、matt 技能的命令名，
+ * 工作流定义：插件自带的入池命令、matt 技能的命令名，
  * 以及帮助页的流程图。
  *
  * 建票命令正文（worker）和帮助页（面板）都从这里读取，任何一边漏了或多了命令，
@@ -77,45 +77,6 @@ export const FLOW_COMMANDS = {
 /** 流程命令的 id。 */
 export type FlowCommandId = keyof typeof FLOW_COMMANDS
 
-/** 建票后可推荐的下一步。 */
-export interface NextStep {
-  readonly command: FlowCommandId
-  /** 什么情况下推荐这一步；写进建票命令正文。 */
-  readonly whenKey: MessageId
-  /** 推荐时附带的提醒；没有为 null。 */
-  readonly reminderKey: MessageId | null
-}
-
-/**
- * 建票后可以推荐的下一步。缺陷与需求各自从里面取子集，
- * 建票命令正文只列自己候选里的命令。
- */
-export const NEXT_STEPS = {
-  triage: {
-    command: 'triage',
-    whenKey: 'flow.nextStep.triage.when',
-    reminderKey: null,
-  },
-  toSpec: {
-    command: 'toSpec',
-    whenKey: 'flow.nextStep.toSpec.when',
-    reminderKey: 'flow.nextStep.toSpec.reminder',
-  },
-  grillWithDocs: {
-    command: 'grillWithDocs',
-    whenKey: 'flow.nextStep.grillWithDocs.when',
-    reminderKey: null,
-  },
-  wayfinder: {
-    command: 'wayfinder',
-    whenKey: 'flow.nextStep.wayfinder.when',
-    reminderKey: null,
-  },
-} as const satisfies Record<string, NextStep>
-
-/** 下一步候选的 id。 */
-export type NextStepId = keyof typeof NEXT_STEPS
-
 /** 入池的两种票。 */
 export type IntakeKind = 'bug' | 'feature'
 
@@ -129,8 +90,6 @@ export interface IntakeCommandDefinition {
   readonly slots: readonly MessageId[]
   /** 建票时打上的标签；需求票不预设分类。 */
   readonly labelRoles: readonly (keyof TrackerLabelNames)[]
-  /** 建完后可以推荐的下一步；缺陷票只能推荐 triage。 */
-  readonly nextSteps: readonly NextStepId[]
 }
 
 /** 两个入池命令。命令名统一带 `mattwf-` 前缀，和 matt 的技能区分。 */
@@ -141,7 +100,6 @@ export const INTAKE_COMMANDS = {
     descriptionKey: 'flow.command.intakeBug.description',
     slots: ['intake.bug.slot1', 'intake.bug.slot2', 'intake.bug.slot3'],
     labelRoles: ['bug', 'needsTriage'],
-    nextSteps: ['triage'],
   },
   feature: {
     kind: 'feature',
@@ -149,7 +107,6 @@ export const INTAKE_COMMANDS = {
     descriptionKey: 'flow.command.intakeFeature.description',
     slots: ['intake.feature.slot1'],
     labelRoles: ['needsTriage'],
-    nextSteps: ['triage', 'toSpec', 'grillWithDocs', 'wayfinder'],
   },
 } as const satisfies Record<IntakeKind, IntakeCommandDefinition>
 

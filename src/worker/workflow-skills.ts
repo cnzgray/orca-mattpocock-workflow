@@ -2,7 +2,7 @@
  * 入池命令的技能正文。
  *
  * 正文是给 agent 的指令——把用户的报告写成一张原始工单放进池里，然后停下。
- * 标签和候选下一步都从 protocol 的流程定义与标签映射读取，不手写命令名。
+ * 技能名称与标签从 protocol 的流程定义与标签映射读取。
  *
  * Orca 插件不能注册运行时技能，正文以仓库文件 `skills/<命令名>/SKILL.md` 落盘，
  * 由用户显式触发安装动作后复制进 agent 的技能目录。
@@ -10,11 +10,9 @@
 import {
   FLOW_COMMANDS,
   INTAKE_COMMANDS,
-  NEXT_STEPS,
   type IntakeCommandDefinition,
-  type IntakeKind,
 } from '../protocol/flow.ts'
-import { MESSAGES, type MessageId } from '../protocol/i18n.ts'
+import { MESSAGES } from '../protocol/i18n.ts'
 import { TRACKER_LABELS, type TrackerLabelNames } from '../protocol/labels.ts'
 
 /** 技能正文用英文目录渲染：技能是给 agent 读的规约，不随界面语言变化。 */
@@ -26,37 +24,6 @@ export interface WorkflowSkillDefinition {
   readonly description: string
   /** 技能正文；写入 `SKILL.md` 的 frontmatter 之后。 */
   readonly content: string
-}
-
-interface IntakeCopy {
-  /** 命令在做什么；第一段正文。 */
-  readonly intro: MessageId
-  /** 建票缺了就要追问的硬信息。 */
-  readonly hardInfo: MessageId
-  /** 票正文的小节标题。 */
-  readonly sections: readonly MessageId[]
-}
-
-const INTAKE_COPY: Record<IntakeKind, IntakeCopy> = {
-  bug: {
-    intro: 'flow.skill.intake.bug.intro',
-    hardInfo: 'flow.skill.intake.bug.hardInfo',
-    sections: [
-      'flow.skill.intake.bug.section1',
-      'flow.skill.intake.bug.section2',
-      'flow.skill.intake.bug.section3',
-      'flow.skill.intake.bug.section4',
-    ],
-  },
-  feature: {
-    intro: 'flow.skill.intake.feature.intro',
-    hardInfo: 'flow.skill.intake.feature.hardInfo',
-    sections: [
-      'flow.skill.intake.feature.section1',
-      'flow.skill.intake.feature.section2',
-      'flow.skill.intake.feature.section3',
-    ],
-  },
 }
 
 /**
@@ -103,51 +70,28 @@ function createWorkflowSkill(
 }
 
 function intakeContent(intake: IntakeCommandDefinition, labels: TrackerLabelNames): string {
-  const copy = INTAKE_COPY[intake.kind]
-  const labelList = intake.labelRoles.map((role) => labels[role]).join(', ')
+  const goal = intake.kind === 'bug'
+    ? 'File the reported symptom and any known expectations, reproduction steps and context. Leave reproduction and diagnosis to triage.'
+    : 'File the problem, desired outcome and any known context. Leave classification, interviews and specifications for later.'
+  const labelsToApply = intake.labelRoles.map((role) => labels[role]).join(', ')
 
   return [
-    EN[copy.intro],
+    '## Goal',
     '',
-    '## Read first',
-    "- The repository's domain glossary: write the title and body in the project's own words.",
-    '- The issue-tracker and triage-label docs the setup skill generated in this repository: confirm which tracker is in use, how to file a ticket, and how labels are written.',
+    goal,
+    "Use the repository's tracker, terminology and ticket language. Summarize the report in the title. Omit empty fields, placeholders, source paths and line numbers.",
+    `Apply only these intake labels: ${labelsToApply}.`,
     '',
     '## Boundaries',
-    '- Do not read code, reproduce, or locate a root cause; do not split the ticket, create a parent ticket, or declare blocking relations on your own.',
-    '- When the user explicitly says to split into several tickets or merge into one, do exactly that.',
-    '- Slots the user provided are scaffolding only. Treat an unfilled slot as missing information; never put the slot text or an empty title into the ticket.',
-    `- When hard information is missing (${EN[copy.hardInfo]}), decide yourself whether to ask: file the ticket when it is enough, otherwise ask first, at most two or three questions.`,
-    '- Before filing, search the tracker for open tickets that look like duplicates; if you find any, stop and show the candidates to the user for confirmation.',
-    '- When the user mentions several things at once without saying whether to split or merge, ask first.',
-    '- Follow the language convention of the tickets already in the repository for title and body.',
     '',
-    '## Images',
-    '- Upload an image the user pasted when it proves the problem.',
-    '- Do not put an image into the ticket when it is unrelated, or when it can be transcribed as text.',
-    '- When an image may contain local paths, accounts, tokens or private data, ask the user before uploading.',
-    '- When the current tracker cannot take images, describe the image in text and remind the user to add it manually.',
+    '- Search open tickets before filing. Show likely duplicates and wait for confirmation. Follow explicit grouping instructions; ask only if grouping is unclear or the report cannot be described accurately.',
+    '- Upload images only when text cannot convey the evidence. If they may expose private data, get consent and redact it first. If uploads are unavailable, describe the evidence safely in text.',
+    '- Intake only: do not inspect code, invent parent or blocking relationships, change assignments or create Things tasks.',
     '',
-    '## Filing',
-    '- State what it is in one sentence as the title.',
-    '- Organize the body with the structure below; delete any section that has no content:',
-    ...copy.sections.map((section, index) => `  ${String(index + 1)}. ${EN[section]}`),
-    '- Do not write file paths or line numbers.',
-    `- Apply these labels: ${labelList}.`,
-    '- File the ticket the way the tracker docs read above describe.',
+    '## Verify',
     '',
-    '## After filing',
-    '- Output only the ticket link and one line of next-step suggestion, then stop; do not start working.',
-    '- Write the suggestion as one line: `<client gesture><command> <ticket reference> — <one-line reason>`, with `<client gesture>` matching the user\'s current client (Claude Code `/`, omp `/skill:`, Codex `$`); use #N for remote backends and a file path for local Markdown.',
-    '- Pick one recommendation from the candidates below, plus at most one alternative:',
-    ...intake.nextSteps.map(nextStepLine),
+    'Read back the tickets from the tracker or local Markdown. Check the count, titles and bodies against the report and verify the intake labels. If a write is uncertain, search before retrying. Report any unresolved discrepancy instead of filing again.',
+    '',
+    'On success, return only the ticket links or local paths. Mention any image the user must add manually.',
   ].join('\n')
-}
-
-function nextStepLine(id: IntakeCommandDefinition['nextSteps'][number]): string {
-  const step = NEXT_STEPS[id]
-  const name = FLOW_COMMANDS[step.command].name
-  const reminder = step.reminderKey === null ? '' : ` (${EN[step.reminderKey]})`
-  // 只写命令名：客户端手势由用户当前客户端决定，正文不替它选。
-  return `- ${name} ${EN['flow.skill.ticketReference']} — ${EN[step.whenKey]}${reminder}`
 }
