@@ -4,6 +4,9 @@
  * 这里只做组装：工单规则在 core，各后端读取在 adapters，RPC 契约在 protocol，
  * 面板处理器、命令与技能安装都注册在这一层。
  */
+import { createBotAdapter } from './bot-adapter.ts'
+import type { Route } from './bot-router.ts'
+import type { TrackerServices } from './rpc-bridge.ts'
 import { createNodeEnvFiles } from '../adapters/fs/env-files.ts'
 import { createNodeSnapshotStore } from '../adapters/fs/snapshot-store.ts'
 import { createGiteaEnvProbe } from '../adapters/gitea/env.ts'
@@ -82,7 +85,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   const worktree = createTicketWorktreeService({ resolve, run, now, log })
   // 面板 frame 没有网络：头像由 worker 下载后转成 data URL。
   const avatar = createAvatarService()
-  const envCheck = createEnvCheckService({
+  const makeEnv = (resolveFresh: typeof resolve, log: LogSink) => createEnvCheckService({
     resolve: resolveFresh,
     github: createGithubEnvProbe({ run }),
     gitlab: createGitlabEnvProbe({ run }),
@@ -95,6 +98,29 @@ export default function activate(orca: OrcaWorkerApi): void {
     deadline: createProbeDeadline(timer, ENV_PROBE_TIMEOUT_MS),
     log,
   })
+
+  const envCheck = makeEnv(resolveFresh, log)
+  const router = createBotAdapter(orca, run)
+  // One generation owns its own pending reads, snapshot, scope and backend cache.
+  // Avoid persisting private profile paths in the ordinary on-disk library.
+  let generation: { token: string; services: TrackerServices } | undefined
+  function services(route: Route): TrackerServices {
+    if (generation?.token === route.token) return generation.services
+    const scope = createRepositoryScopeResolver({ run })
+    const backend = { run, runBinary, now, files, scope, verifiedAddress: route.address }
+    const resolve = createBackendResolver(backend)
+    const beforeWrite = async () => { await router.check(route.token) }
+    const safeLog: LogSink = (level, event) => log(level, event, {})
+    const common = { scope, resolve, now, log: safeLog, beforeWrite }
+    const services = {
+      snapshot: createSnapshotService({ ...common, labels: TRACKER_LABELS }),
+      ticket: createTicketService(common),
+      worktree: createTicketWorktreeService({ ...common, run, repoId: route.repoId }),
+      envCheck: makeEnv(createBackendResolver({ ...backend, cache: false }), safeLog),
+    }
+    generation = { token: route.token, services }
+    return services
+  }
 
   const workspace = createWorkspaceResolver(orca.host, orca.storage)
   const linkOpen = createLinkOpenService({
@@ -139,6 +165,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   })
 
   registerRpcHandlers(orca, {
+    bot: { router, services },
     snapshot,
     ticket,
     worktree,
@@ -153,6 +180,17 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.commands.register(REFRESH_COMMAND_ID, async () => {
     // 主动刷新时重新认领一次：工作区可能刚被重命名、新建或关闭。
     workspace.invalidate()
+    const route = await router.current(true)
+    if (route) {
+      orca.panels.post('bot.changed')
+      if (!route.path) return '请在面板核验工单目标。'
+      const updated = await services(route).snapshot.handle(RPC_METHODS.snapshotRefresh, {
+        workspaceRoot: route.path, full: true,
+      })
+      await router.check(route.token, false)
+      orca.panels.post(SNAPSHOT_REFRESHED_EVENT)
+      return updated
+    }
     const result = await refreshWorkspace(orca, { snapshot, workspace, log })
     orca.panels.post(SNAPSHOT_REFRESHED_EVENT, { result })
     return result
@@ -170,6 +208,8 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   // 工作区切换后缓存的解析结果失效，面板随后用 workspace.current 重新问一次。
   orca.events.on('workspace.changed', () => {
+    router.invalidate()
+    generation = undefined
     workspace.invalidate()
   })
 }

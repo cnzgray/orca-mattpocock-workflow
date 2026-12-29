@@ -6,6 +6,7 @@
  * worker 抛错时请求会 reject，这里把它折成一条 `fetch-failed`，
  * 界面仍按错误码给提示。
  */
+import { BOT_STATES, type BotPanel } from '../protocol/bot.ts'
 import type { EnvCheckReport } from '../protocol/env-check.ts'
 import {
   LINK_OPEN_METHOD,
@@ -128,7 +129,7 @@ export interface PanelClient {
    * 读取 worker 当前认领的工作区与候选。面板启动与 `workspace.changed` 后用它同步：
    * 候选不依赖推送是否被去重，面板重载也不会丢掉选择区。
    */
-  currentWorkspace(): Promise<RpcResult<WorkspaceClaim>>
+  currentWorkspace(options?: { choice?: string; force?: boolean }): Promise<RpcResult<WorkspaceClaim>>
   /**
    * 把远端头像读成 data URL。面板 frame 的 CSP 不放行远端图片，
    * 由 worker 下载后转成 `data:image/…`，界面才加载得出来。
@@ -143,6 +144,7 @@ export interface PanelClient {
 
 /** worker 当前认领的工作区；认领不到时带上候选。 */
 export interface WorkspaceClaim {
+  readonly bot?: BotPanel
   readonly root: string | null
   readonly contextKey: string
   readonly candidates: readonly WorkspaceCandidate[]
@@ -244,8 +246,8 @@ export function createPanelClient(request: RequestLike = defaultRequest): PanelC
         { workspaceRoot, ref, number },
         isTicketWorktreeResult,
       ),
-    currentWorkspace: () =>
-      call(request, WORKSPACE_CURRENT_METHOD, {}, isWorkspaceClaimResult),
+    currentWorkspace: (options = {}) =>
+      call(request, WORKSPACE_CURRENT_METHOD, options, isWorkspaceClaimResult),
     readAvatar: (url) => {
       const params: AvatarReadParams = { url }
       return call(request, AVATAR_READ_METHOD, params, isAvatarReadResult)
@@ -480,6 +482,13 @@ function isWorkspaceClaimResult(value: unknown): value is RpcResult<WorkspaceCla
 
 function isWorkspaceClaim(value: unknown): value is WorkspaceClaim {
   if (typeof value !== 'object' || value === null) return false
+  if ('bot' in value) {
+    const bot = value.bot
+    if (!bot || typeof bot !== 'object' || !('state' in bot) || !BOT_STATES.some(s => s === bot.state) ||
+        !('selected' in bot) || !(bot.selected === null || typeof bot.selected === 'string') ||
+        !('choices' in bot) || !Array.isArray(bot.choices) ||
+        !bot.choices.every(c => c && typeof c.id === 'string' && typeof c.name === 'string')) return false
+  }
   if (!('root' in value) || !(value.root === null || typeof value.root === 'string')) return false
   if (!('contextKey' in value) || typeof value.contextKey !== 'string') return false
   if (!('candidates' in value) || !Array.isArray(value.candidates)) return false

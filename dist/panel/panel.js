@@ -23835,6 +23835,77 @@
     }
   });
 
+  // src/panel/bot-watch.ts
+  function watchBot(check) {
+    let timer;
+    let busy = false;
+    const tick = async (force) => {
+      if (document.hidden || busy && !force) return;
+      busy = true;
+      try {
+        await check(force);
+      } finally {
+        busy = false;
+      }
+    };
+    const onFocus = () => {
+      void tick(true);
+    };
+    const schedule = () => {
+      clearInterval(timer);
+      if (!document.hidden) timer = setInterval(() => void tick(false), 3e3);
+    };
+    const onVisibility = () => {
+      schedule();
+      onFocus();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    schedule();
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }
+
+  // src/panel/detail-cache.ts
+  var DETAIL_CACHE_PER_WORKSPACE = 100;
+  var DETAIL_CACHE_WORKSPACES = 5;
+  function detailCacheDecision(hit, currentUpdatedAt) {
+    if (hit !== null && currentUpdatedAt !== void 0 && hit.updatedAt === currentUpdatedAt) {
+      return "hit";
+    }
+    return hit !== null ? "stale" : "miss";
+  }
+  var caches = /* @__PURE__ */ new Map();
+  function readDetailCache(workspaceRoot, ref) {
+    return caches.get(workspaceRoot)?.get(ref) ?? null;
+  }
+  function writeDetailCache(workspaceRoot, detail) {
+    let cache = caches.get(workspaceRoot);
+    if (cache === void 0) {
+      while (caches.size >= DETAIL_CACHE_WORKSPACES) {
+        const oldest = caches.keys().next().value;
+        if (oldest === void 0) break;
+        caches.delete(oldest);
+      }
+      cache = /* @__PURE__ */ new Map();
+      caches.set(workspaceRoot, cache);
+    }
+    cache.delete(detail.ref);
+    cache.set(detail.ref, { detail, updatedAt: detail.updatedAt });
+    while (cache.size > DETAIL_CACHE_PER_WORKSPACE) {
+      const oldest = cache.keys().next().value;
+      if (oldest === void 0) break;
+      cache.delete(oldest);
+    }
+  }
+  function clearDetailCache(workspaceRoot) {
+    if (workspaceRoot === void 0) caches.clear();
+    else caches.delete(workspaceRoot);
+  }
+
   // src/panel/main.tsx
   var React41 = __toESM(require_react(), 1);
   var import_client = __toESM(require_client(), 1);
@@ -23965,6 +24036,17 @@
   var LANGUAGE_SETTING_KEY = "language";
   var LANGUAGE_SETTINGS = ["auto", ...LOCALES];
   var ZH_CN = {
+    "bot.bound": "\u5173\u8054\u4ED3\u5E93",
+    "bot.unbound": "\u672A\u7ED1\u5B9A\u5DE5\u7A0B\uFF0C\u4F7F\u7528\u672C\u5730\u5DE5\u5355",
+    "bot.choose": "\u8BF7\u9009\u62E9\u5DE5\u7A0B\u4ED3\u5E93",
+    "bot.identity": "Bot \u8EAB\u4EFD\u6216\u5DE5\u7A0B\u7ED1\u5B9A\u4E0D\u5339\u914D",
+    "bot.profile": "\u65E0\u6CD5\u53EA\u8BFB\u6838\u9A8C Orca \u914D\u7F6E\uFF0C\u8BF7\u68C0\u67E5\u6743\u9650\u6216\u7EF4\u62A4\u72B6\u6001",
+    "bot.format": "\u4E0D\u652F\u6301\u5F53\u524D Orca \u6570\u636E\u683C\u5F0F",
+    "bot.host": "\u65E0\u6CD5\u6838\u9A8C\u672C\u673A\u4ED3\u5E93\u6216\u4E3B\u673A",
+    "bot.setup": "\u672C\u673A\u4ED3\u5E93\u672A\u5C31\u7EEA\u6216\u5DE5\u7A0B\u67E5\u8BE2\u5931\u8D25",
+    "bot.catalog": "\u5DE5\u4F5C\u533A\u6E05\u5355\u4E0D\u5B8C\u6574\u6216\u4ED3\u5E93\u4E0D\u5339\u914D",
+    "bot.remote": "Git \u8FDC\u7AEF\u4E0E\u5DE5\u7A0B\u4E0D\u5339\u914D",
+    "bot.disabled": "\u5DF2\u5173\u95ED Bot \u5DE5\u7A0B\u8BFB\u53D6",
     // ── 通用 ────────────────────────────────────────────────────────────────
     "common.viewGroup": "\u89C6\u56FE",
     "common.comma": "\uFF0C",
@@ -24515,6 +24597,17 @@
     "flow.node.after-implement.merged": "\u5DF2\u5408\u5E76\u3001\u7968\u5DF2\u5173\u95ED"
   };
   var EN = {
+    "bot.bound": "Linked repository",
+    "bot.unbound": "No project linked. Using local tickets.",
+    "bot.choose": "Select a project repository",
+    "bot.identity": "Bot or project identity mismatch",
+    "bot.profile": "Cannot read Orca profile. Check permissions or maintenance status.",
+    "bot.format": "Unsupported Orca profile format",
+    "bot.host": "Cannot verify local host",
+    "bot.setup": "Local repository unavailable or setup lookup failed",
+    "bot.catalog": "Incomplete workspace list or repository mismatch",
+    "bot.remote": "Git remote differs from project",
+    "bot.disabled": "Bot project lookup disabled",
     "common.viewGroup": "View",
     "common.comma": ", ",
     "common.listSeparator": ", ",
@@ -25226,6 +25319,10 @@
     return { state, copy, showManual, dismiss };
   }
 
+  // src/protocol/bot.ts
+  var BOT_PREFIX = "bot-target:";
+  var BOT_STATES = ["bound", "unbound", "choose", "identity", "profile", "format", "host", "setup", "catalog", "remote", "disabled"];
+
   // src/protocol/link-open.ts
   var LINK_OPEN_METHOD = "link.open";
 
@@ -25387,7 +25484,7 @@
         { workspaceRoot, ref, number },
         isTicketWorktreeResult
       ),
-      currentWorkspace: () => call(request, WORKSPACE_CURRENT_METHOD, {}, isWorkspaceClaimResult),
+      currentWorkspace: (options = {}) => call(request, WORKSPACE_CURRENT_METHOD, options, isWorkspaceClaimResult),
       readAvatar: (url) => {
         const params = { url };
         return call(request, AVATAR_READ_METHOD, params, isAvatarReadResult);
@@ -25543,6 +25640,10 @@
   }
   function isWorkspaceClaim(value) {
     if (typeof value !== "object" || value === null) return false;
+    if ("bot" in value) {
+      const bot = value.bot;
+      if (!bot || typeof bot !== "object" || !("state" in bot) || !BOT_STATES.some((s) => s === bot.state) || !("selected" in bot) || !(bot.selected === null || typeof bot.selected === "string") || !("choices" in bot) || !Array.isArray(bot.choices) || !bot.choices.every((c) => c && typeof c.id === "string" && typeof c.name === "string")) return false;
+    }
     if (!("root" in value) || !(value.root === null || typeof value.root === "string")) return false;
     if (!("contextKey" in value) || typeof value.contextKey !== "string") return false;
     if (!("candidates" in value) || !Array.isArray(value.candidates)) return false;
@@ -32672,41 +32773,6 @@ ${MARKDOWN_SHEET}
 
   // src/panel/ticket-detail-hooks.ts
   var React24 = __toESM(require_react(), 1);
-
-  // src/panel/detail-cache.ts
-  var DETAIL_CACHE_PER_WORKSPACE = 100;
-  var DETAIL_CACHE_WORKSPACES = 5;
-  function detailCacheDecision(hit, currentUpdatedAt) {
-    if (hit !== null && currentUpdatedAt !== void 0 && hit.updatedAt === currentUpdatedAt) {
-      return "hit";
-    }
-    return hit !== null ? "stale" : "miss";
-  }
-  var caches = /* @__PURE__ */ new Map();
-  function readDetailCache(workspaceRoot, ref) {
-    return caches.get(workspaceRoot)?.get(ref) ?? null;
-  }
-  function writeDetailCache(workspaceRoot, detail) {
-    let cache = caches.get(workspaceRoot);
-    if (cache === void 0) {
-      while (caches.size >= DETAIL_CACHE_WORKSPACES) {
-        const oldest = caches.keys().next().value;
-        if (oldest === void 0) break;
-        caches.delete(oldest);
-      }
-      cache = /* @__PURE__ */ new Map();
-      caches.set(workspaceRoot, cache);
-    }
-    cache.delete(detail.ref);
-    cache.set(detail.ref, { detail, updatedAt: detail.updatedAt });
-    while (cache.size > DETAIL_CACHE_PER_WORKSPACE) {
-      const oldest = cache.keys().next().value;
-      if (oldest === void 0) break;
-      cache.delete(oldest);
-    }
-  }
-
-  // src/panel/ticket-detail-hooks.ts
   function useDetailRequest(client2, workspaceRoot, ref, number, currentUpdatedAt) {
     const [detail, setDetail] = React24.useState(null);
     const [error, setError] = React24.useState(null);
@@ -35359,6 +35425,7 @@ ${String(target.number)}`;
   var writeChain = Promise.resolve();
   function viewPreferenceKey(snapshot, workspaceRoot) {
     if (snapshot === null || workspaceRoot === void 0) return void 0;
+    if (workspaceRoot.startsWith(BOT_PREFIX)) return workspaceRoot.split(":").slice(0, 2).join(":");
     if (snapshot.backend === "markdown") return workspaceRoot;
     const host = snapshot.repositoryHost === null ? "" : `@${snapshot.repositoryHost}`;
     return `${snapshot.backend}${host}/${snapshot.repository}`;
@@ -36476,6 +36543,8 @@ ${String(target.number)}`;
   // src/panel/main.tsx
   var import_jsx_runtime33 = __toESM(require_jsx_runtime(), 1);
   var hostState = {
+    bot: null,
+    pending: true,
     candidates: null,
     workspaceRoot: "",
     contextKey: "",
@@ -36497,11 +36566,20 @@ ${String(target.number)}`;
     return hostState;
   }
   var claimSequence = 0;
-  async function syncWorkspaceClaim(client2) {
+  async function syncWorkspaceClaim(client2, options = {}) {
     const current = claimSequence + 1;
     claimSequence = current;
-    const result = await client2.currentWorkspace();
-    if (current !== claimSequence || !result.ok) return;
+    const result = await client2.currentWorkspace(options);
+    if (current !== claimSequence) return;
+    if (!result.ok) {
+      updateHostState({
+        pending: false,
+        candidates: null,
+        workspaceRoot: "",
+        bot: { state: "profile", choices: [], selected: null }
+      });
+      return;
+    }
     const claim = result.result;
     const candidates = claim.candidates.length > 0 ? claim.candidates : null;
     const contextChanged = hostState.contextKey.length > 0 && claim.contextKey !== hostState.contextKey;
@@ -36509,7 +36587,10 @@ ${String(target.number)}`;
     const nextCandidates = (candidates ?? []).map((candidate) => candidate.id).join("\n");
     const root = claim.root ?? "";
     const needsReload = contextChanged || root !== hostState.workspaceRoot || nextCandidates !== previousCandidates;
+    if (hostState.bot && needsReload) clearDetailCache(hostState.workspaceRoot);
     updateHostState({
+      pending: false,
+      bot: claim.bot ?? null,
       candidates,
       contextKey: claim.contextKey.length > 0 ? claim.contextKey : hostState.contextKey,
       workspaceRoot: root,
@@ -36536,14 +36617,23 @@ ${String(target.number)}`;
     frame.plugin.on("snapshot.refreshed", () => {
       updateHostState({ refreshToken: hostState.refreshToken + 1 });
     });
+    const recheck = () => {
+      void syncWorkspaceClaim(client2, { force: true });
+    };
+    frame.plugin.on("bot.changed", recheck);
+    frame.settings?.onDidChange(({ key }) => {
+      if (key === "botProjects") recheck();
+    });
     frame.on("workspace.changed", () => {
+      updateHostState({ pending: true, candidates: null });
       void syncWorkspaceClaim(client2);
     });
   }
   function App(props) {
     const host = React41.useSyncExternalStore(subscribeHost, getHostState);
     const [probe, setProbe] = React41.useState(null);
-    const [workerReachable, setWorkerReachable] = React41.useState(false);
+    const t = useMessages();
+    const workerReachable = !host.pending && host.bot?.state !== "profile";
     React41.useEffect(() => {
       let active = true;
       void probePanelCapabilities().then((next) => {
@@ -36554,19 +36644,9 @@ ${String(target.number)}`;
       };
     }, []);
     React41.useEffect(() => {
-      let active = true;
-      void props.client.cache("").then(
-        () => {
-          if (active) setWorkerReachable(true);
-        },
-        () => {
-          if (active) setWorkerReachable(false);
-        }
-      );
-      return () => {
-        active = false;
-      };
-    }, [props.client]);
+      if (!host.bot || host.pending) return;
+      return watchBot((force) => syncWorkspaceClaim(props.client, { force }));
+    }, [props.client, host.bot?.state, host.pending]);
     const capabilities = React41.useMemo(
       () => probe === null ? [] : panelCapabilityDiagnostics(probe, workerReachable),
       [probe, workerReachable]
@@ -36591,7 +36671,28 @@ ${String(target.number)}`;
               }
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(AvatarSourceProvider, { loader: loadAvatar, children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
+          host.pending ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { role: "status", children: t("common.identifyingRepository") }) : null,
+          !host.pending && host.bot && (host.bot.state !== "bound" || host.bot.choices.length > 0) ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", padding: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("span", { role: "status", children: t(`bot.${host.bot.state}`) }),
+            host.bot.choices.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(
+              "select",
+              {
+                "aria-label": t("bot.choose"),
+                value: host.bot.selected ?? "",
+                style: { minWidth: 0, flex: 1 },
+                onChange: (event) => {
+                  updateHostState({ pending: true });
+                  void syncWorkspaceClaim(props.client, { choice: event.target.value, force: true });
+                },
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: "", disabled: true, children: t("bot.choose") }),
+                  host.bot.choices.map((c) => /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("option", { value: c.id, children: c.name }, c.id))
+                ]
+              }
+            ) : null,
+            !host.workspaceRoot ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("button", { onClick: () => void syncWorkspaceClaim(props.client, { force: true }), children: t("common.recheck") }) : null
+          ] }) : null,
+          !host.pending && (!host.bot || host.workspaceRoot) ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(AvatarSourceProvider, { loader: loadAvatar, children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
             TaskPanel,
             {
               client: props.client,
@@ -36601,7 +36702,7 @@ ${String(target.number)}`;
               clientCapabilities: () => capabilities
             },
             `${host.workspaceRoot}:${String(host.epoch)}`
-          ) })
+          ) }) : null
         ]
       }
     );

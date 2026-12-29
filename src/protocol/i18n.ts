@@ -31,6 +31,17 @@ export type LanguageSetting = (typeof LANGUAGE_SETTINGS)[number]
  * 中文目录，也是消息 id 的来源。中文措辞是现有界面的原文，改动必须逐字核对。
  */
 const ZH_CN = {
+  'bot.bound': '关联仓库',
+  'bot.unbound': '未绑定工程，使用本地工单',
+  'bot.choose': '请选择工程仓库',
+  'bot.identity': 'Bot 身份或工程绑定不匹配',
+  'bot.profile': '无法只读核验 Orca 配置，请检查权限或维护状态',
+  'bot.format': '不支持当前 Orca 数据格式',
+  'bot.host': '无法核验本机仓库或主机',
+  'bot.setup': '本机仓库未就绪或工程查询失败',
+  'bot.catalog': '工作区清单不完整或仓库不匹配',
+  'bot.remote': 'Git 远端与工程不匹配',
+  'bot.disabled': '已关闭 Bot 工程读取',
   // ── 通用 ────────────────────────────────────────────────────────────────
   'common.viewGroup': '视图',
   'common.comma': '，',
@@ -633,6 +644,17 @@ export type Messages = Readonly<Record<MessageId, string>>
  * 英文目录。与中文目录逐键对应；`satisfies Messages` 保证漏写一条就编译失败。
  */
 const EN = {
+  'bot.bound': 'Linked repository',
+  'bot.unbound': 'No project linked. Using local tickets.',
+  'bot.choose': 'Select a project repository',
+  'bot.identity': 'Bot or project identity mismatch',
+  'bot.profile': 'Cannot read Orca profile. Check permissions or maintenance status.',
+  'bot.format': 'Unsupported Orca profile format',
+  'bot.host': 'Cannot verify local host',
+  'bot.setup': 'Local repository unavailable or setup lookup failed',
+  'bot.catalog': 'Incomplete workspace list or repository mismatch',
+  'bot.remote': 'Git remote differs from project',
+  'bot.disabled': 'Bot project lookup disabled',
   'common.viewGroup': 'View',
   'common.comma': ', ',
   'common.listSeparator': ', ',

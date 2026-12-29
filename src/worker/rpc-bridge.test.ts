@@ -386,3 +386,52 @@ describe('面板 RPC 桥', () => {
     })
   })
 })
+it('Bot RPC rejects raw paths, stale edits and worktrees, and a late same-number detail', async () => {
+  const { orca, handlers } = fakeOrca()
+  const { createBotRouter } = await import('./bot-router.ts')
+  const home = { id: 'folder:a', path: '/a', kind: 'folder', projectId: null, hostId: null }
+  const tree = { id: 'w', path: '/repo', kind: 'worktree', projectId: 'r', hostId: 'local' }
+  let project = 'x'
+  const router = createBotRouter({
+    call: async method => method === 'workspace.readContext' ? { workspaceId: home.id }
+      : method === 'workspace.list' ? { workspaces: [home, tree], truncated: false }
+      : { projects: [{ ...tree, kind: 'git', id: 'r' }], truncated: false },
+    binding: async () => ({ profile: 'profile', bot: 'a', setups: [{ repoId: 'r', host: 'local', state: 'ready', member: null, path: '/repo' }],
+      project: project ? { id: project, sources: ['r'], members: [], remote: null, kind: 'git' } : null }),
+    setups: async () => [{ ...tree, projectId: project, repoId: 'r', setupState: 'ready', kind: 'git' }],
+    verify: async () => null,
+  })
+  const services = recordingServices()
+  let signal!: () => void
+  let release!: () => void
+  const started = new Promise<void>(resolve => { signal = resolve })
+  const gate = new Promise<void>(resolve => { release = resolve })
+  const writes: string[] = []
+  const ticket = { handle: async (method: string, params: unknown) => {
+    if (method === RPC_METHODS.ticketGet) {
+      signal()
+      await gate
+    } else writes.push(method)
+    return services.ticket.handle(method, params)
+  } }
+  registerRpcHandlers(orca, { ...services, workspace: createWorkspaceResolver(orca.host), log,
+    bot: { router, services: () => ({ ...services, ticket }) } })
+  const request = (method: string, workspaceRoot: string) =>
+    handlers.get(method)!({ workspaceRoot, ref: '#1', number: 1 }, panelContext)
+  const x = (await router.current())!.token
+  const late = request(RPC_METHODS.ticketGet, x)
+  await started
+  project = 'y'
+  const y = (await router.current())!.token
+  for (const method of [RPC_METHODS.ticketUpdate, RPC_METHODS.ticketDelete, RPC_METHODS.ticketWorktree]) {
+    for (const stale of ['/repo', x]) expect(await request(method, stale)).toMatchObject({ ok: false })
+  }
+  project = 'x'
+  expect((await router.current())?.token).not.toBe(x)
+  release()
+  expect(await late).toMatchObject({ ok: false })
+  project = ''
+  expect(await request(RPC_METHODS.ticketWorktree, y)).toMatchObject({ ok: false })
+  expect(writes).toEqual([])
+  expect(services.seen.map(r => r.method)).toEqual([RPC_METHODS.ticketGet])
+})

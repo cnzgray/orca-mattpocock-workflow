@@ -112,6 +112,26 @@ repositories' `main` branches never mix. Older hosts that do not provide an id f
 above using display name + branch; in that case two workspaces with the same name and branch cannot be
 distinguished, and an explicit pick is remembered at that granularity.
 
+### Bot Home
+
+On a local Bot Home, the panel follows the project linked in Orca settings. It loads a verified
+single repository automatically. For projects with several members, choose a verified local
+Git repository even when only one is ready. The choice belongs to the active profile, Bot,
+project and member set. An unbound Home uses local Markdown. If verification fails, the panel
+clears old tickets. Recheck or open the repository workspace directly.
+
+While visible, the panel checks every three seconds. Returning to the foreground, refreshing
+and writing trigger verification. Changes become visible after Orca persists them. Bot tickets
+use in-memory snapshots for the current target. Ordinary workspaces keep the directory cache.
+
+Turn off **Follow local Bot projects** in plugin settings to stop binding reads. By default,
+the trusted worker uses the operating system account to check the Home marker and active
+profile. It queries Bot identity, project membership, remote identity and setup metadata
+through the host's read-only SQLite driver and checks them against Orca CLI, host lists
+and Git. It never writes the Orca database or saves raw binding records. This private format
+was tested on macOS with Orca 1.4.326 and Host API 1.10. Remote hosts, path-only members,
+unknown formats, maintenance and missing drivers prevent automatic loading.
+
 ## Ticket backends
 
 The backend is selected from the `origin` remote. All four share one set of triage rules and prompts:

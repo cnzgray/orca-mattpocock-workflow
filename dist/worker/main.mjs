@@ -1,11 +1,444 @@
+// src/worker/bot-adapter.ts
+import { realpathSync as realpathSync2, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, dirname, isAbsolute as isAbsolute3, join as join2 } from "node:path";
+
+// src/core/json.ts
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// src/core/remote.ts
+var REMOTE_LINE = /^(\S+)\s+(\S+)\s+\((?:fetch|push)\)$/;
+var SCP_LIKE = /^[^@\s/]+@([^:/\s]+):(.+)$/;
+var SCHEME = /^(?:ssh|git|https?):\/\/(?:[^@/\s]+@)?([^:/\s]+)(?::\d+)?\/(.+)$/;
+var HOST = /^[A-Za-z0-9.-]+$/;
+var REPOSITORY_SEGMENT = /^[A-Za-z0-9_.-]+$/;
+function parseRemotes(output) {
+  const seen = /* @__PURE__ */ new Set();
+  const remotes = [];
+  for (const rawLine of output.split("\n")) {
+    const match = REMOTE_LINE.exec(rawLine.trim());
+    if (match === null) continue;
+    const name = match[1];
+    const url = match[2];
+    if (name === void 0 || url === void 0) continue;
+    const key = `${name}\0${url}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    remotes.push({ name, url });
+  }
+  return remotes;
+}
+function pickRemote(remotes) {
+  return remotes.find((remote) => remote.name === "origin") ?? remotes[0];
+}
+function parseRemoteUrl(url) {
+  const cleaned = url.trim().replace(/\/+$/, "").replace(/\.git$/, "");
+  const scp = SCP_LIKE.exec(cleaned);
+  if (scp !== null) return buildAddress(scp[1], scp[2]);
+  const scheme = SCHEME.exec(cleaned);
+  if (scheme !== null) return buildAddress(scheme[1], scheme[2]);
+  return void 0;
+}
+function pickRemoteAddress(remotes) {
+  const remote = pickRemote(remotes);
+  return remote === void 0 ? void 0 : parseRemoteUrl(remote.url);
+}
+function normalizeHost(host) {
+  return host.trim().toLowerCase().replace(/:\d+$/, "");
+}
+function repositorySlug(remote) {
+  if (remote === void 0) return void 0;
+  const segments = remote.path.split("/");
+  if (segments.length !== 2) return void 0;
+  const [owner, name] = segments;
+  if (owner === void 0 || name === void 0) return void 0;
+  if (!REPOSITORY_SEGMENT.test(owner) || !REPOSITORY_SEGMENT.test(name)) return void 0;
+  return `${owner}/${name}`;
+}
+function buildAddress(host, path) {
+  if (host === void 0 || path === void 0) return void 0;
+  const normalizedHost = normalizeHost(host);
+  if (normalizedHost.length === 0 || !HOST.test(normalizedHost)) return void 0;
+  const segments = path.split("/");
+  if (segments.length === 0) return void 0;
+  for (const segment of segments) {
+    if (segment.length === 0) return void 0;
+  }
+  return { host: normalizedHost, path: segments.join("/") };
+}
+
+// src/worker/bot-profile.ts
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { createRequire } from "node:module";
+import { isAbsolute as isAbsolute2, join } from "node:path";
+
+// src/worker/bot-target.ts
+import { isAbsolute } from "node:path";
+var BotError = class extends Error {
+  state;
+  constructor(state) {
+    super(state);
+    this.state = state;
+  }
+};
+function validId(id) {
+  return typeof id === "string" && /^[a-z0-9][a-z0-9_.:-]{0,255}$/i.test(id);
+}
+function resolveMembers(project, setups) {
+  const { members, sources } = project;
+  const ids = new Set(sources);
+  if (ids.size !== sources.length || !sources.every(validId) || new Set(members.map((m) => m.id)).size !== members.length) throw new BotError("format");
+  for (const member of members) {
+    if (!validId(member.id) || !["folder", "git"].includes(member.kind) || member.repoId !== null && !validId(member.repoId)) throw new BotError("format");
+    if (member.repoId) ids.add(member.repoId);
+  }
+  if (new Set(setups.map((s) => s.repoId)).size !== setups.length) throw new BotError("identity");
+  const multiple = ids.size + members.filter((m) => !m.repoId).length > 1 || members.length > 1;
+  const candidates = [];
+  for (const setup of setups) {
+    if (setup.projectId !== project.id || setup.hostId !== "local" || setup.connectionId || setup.runtimeOwnerEnvironmentId || setup.executionHostId && setup.executionHostId !== "local") throw new BotError("host");
+    if (!ids.has(setup.repoId)) throw new BotError("identity");
+    const matching = members.filter((m) => m.repoId === setup.repoId);
+    const member = matching[0];
+    if (matching.length > 1 || setup.memberId && setup.memberId !== member?.id) throw new BotError("identity");
+    if (setup.setupState !== "ready" || setup.kind === "folder" || (member?.kind ?? project.kind) !== "git" || member?.direct || member?.host && member.host !== "local") continue;
+    if (!isAbsolute(setup.path) || setup.kind && setup.kind !== "git") throw new BotError("setup");
+    if (!multiple && member?.remote && project.remote && member.remote !== project.remote) {
+      throw new BotError("identity");
+    }
+    const remote = member?.remote ?? (multiple && member ? null : project.remote);
+    if (!member && sources.length > 1 && !remote) continue;
+    candidates.push({ repoId: setup.repoId, path: setup.path, remote });
+  }
+  if (!candidates.length) throw new BotError("setup");
+  return { multiple, candidates };
+}
+
+// src/worker/bot-profile.ts
+function openDatabase(path) {
+  const { Database } = createRequire(import.meta.url)("bun:sqlite");
+  return new Database(path, { readonly: true, create: false });
+}
+function regular(path) {
+  const stat8 = lstatSync(path);
+  if (!stat8.isFile() || realpathSync(path) !== path) throw new BotError("profile");
+  return stat8;
+}
+function readSmallJson(path) {
+  if (regular(path).size > 1024 * 1024) throw new BotError("format");
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+function locate(root) {
+  if (!isAbsolute2(root)) throw new BotError("profile");
+  const index = readSmallJson(join(realpathSync(root), "orca-profile-index.json"));
+  if (!isRecord(index) || index.schemaVersion !== 1 || !validId(index.activeProfileId) || !Array.isArray(index.profiles) || index.profiles.filter((p) => p.id === index.activeProfileId).length !== 1) throw new BotError("format");
+  const profile = index.activeProfileId;
+  const directory = join(realpathSync(root), "profiles", profile);
+  if (realpathSync(directory) !== directory || lstatSync(join(directory, ".profile-state-access", "maintenance"), { throwIfNoEntry: false })) {
+    throw new BotError("profile");
+  }
+  const path = join(directory, "profile-state.db");
+  const db = regular(path);
+  regular(path + "-wal");
+  regular(path + "-shm");
+  regular(path + ".authority");
+  if (readFileSync(path + ".authority", "utf8").trim() !== "sqlite") throw new BotError("format");
+  return { profile, path, inode: db.ino };
+}
+function readBinding(root, folderId, marker, folder, open = openDatabase) {
+  const { profile, path, inode } = locate(root);
+  const db = open(path);
+  function rows(sql, ...params) {
+    return db.prepare(sql).all(...params);
+  }
+  try {
+    db.exec("PRAGMA query_only=ON; PRAGMA busy_timeout=80; BEGIN");
+    const meta = rows("SELECT value FROM profile_state_meta WHERE key='profile_id'");
+    if (meta.length !== 1 || meta[0]?.value !== profile) throw new BotError("profile");
+    const domains = rows(`SELECT domain, domain_version, json_type(payload) AS shape
+      FROM profile_state_documents WHERE domain IN ('bots','botsNewerAgents','projects','projectHostSetups')`);
+    if (rows("PRAGMA user_version")[0]?.user_version !== 3 || domains.some((d) => d.domain_version !== 1 || d.shape !== "array") || !domains.some((d) => d.domain === "bots" || d.domain === "botsNewerAgents")) throw new BotError("format");
+    const bots = rows(`SELECT b.value ->> '$.id' AS id, b.value ->> '$.folder' AS folder,
+      b.value ->> '$.hostId' AS host, b.value ->> '$.projectId' AS project,
+      json_type(b.value,'$.projectId') AS projectType
+      FROM profile_state_documents d, json_each(d.payload) b
+      WHERE d.domain IN ('bots','botsNewerAgents') AND b.value ->> '$.folderWorkspaceId' = ? LIMIT 2`, folderId);
+    const bot = bots[0];
+    if (bots.length !== 1 || !bot || bot.id !== marker || bot.folder !== folder) throw new BotError("identity");
+    if (bot.host !== "local") throw new BotError("host");
+    const base = { profile, bot: marker };
+    if (bot.projectType === null) return { ...base, project: null, setups: [] };
+    if (typeof bot.project !== "string" || !bot.project.split("/").every(validId) || !domains.some((d) => d.domain === "projectHostSetups")) throw new BotError("format");
+    const projects = rows(`SELECT p.value ->> '$.kind' AS kind,
+      p.value ->> '$.gitRemoteIdentity.canonicalKey' AS remote,
+      json_type(p.value,'$.sourceRepoIds') AS sourcesType, p.value ->> '$.sourceRepoIds' AS sources,
+      json_type(p.value,'$.members') AS membersType
+      FROM profile_state_documents d, json_each(d.payload) p
+      WHERE d.domain='projects' AND p.value ->> '$.id'=? LIMIT 2`, bot.project);
+    const p = projects[0];
+    if (projects.length !== 1 || !p) throw new BotError("identity");
+    if (p.sourcesType !== "array" || p.membersType !== null && p.membersType !== "array") throw new BotError("format");
+    const members = rows(`SELECT m.value ->> '$.id' AS id, m.value ->> '$.kind' AS kind,
+      m.value ->> '$.repoId' AS repoId, m.value ->> '$.sourceHostId' AS host,
+      json_type(m.value,'$.sourcePath') IS NOT NULL AS direct,
+      m.value ->> '$.gitRemoteIdentity.canonicalKey' AS remote
+      FROM profile_state_documents d, json_each(d.payload) p, json_each(p.value,'$.members') m
+      WHERE d.domain='projects' AND p.value ->> '$.id'=? ORDER BY id`, bot.project);
+    const setups = rows(`SELECT s.value ->> '$.repoId' AS repoId, s.value ->> '$.hostId' AS host,
+      s.value ->> '$.memberId' AS member, s.value ->> '$.setupState' AS state, s.value ->> '$.path' AS path
+      FROM profile_state_documents d, json_each(d.payload) s
+      WHERE d.domain='projectHostSetups' AND s.value ->> '$.projectId'=? ORDER BY repoId,host`, bot.project);
+    const sources = JSON.parse(String(p.sources));
+    if (!Array.isArray(sources) || !sources.every(validId) || p.kind !== null && p.kind !== "git" && p.kind !== "folder" || p.remote !== null && typeof p.remote !== "string") throw new BotError("format");
+    const project = {
+      id: bot.project,
+      kind: p.kind,
+      remote: p.remote,
+      sources,
+      members: members.map(({ id, kind, repoId, host, direct, remote }) => {
+        if (!validId(id) || typeof kind !== "string" || repoId !== null && !validId(repoId) || host !== null && typeof host !== "string" || direct !== 0 && direct !== 1 || remote !== null && typeof remote !== "string") throw new BotError("format");
+        return { id, kind, repoId, host, direct, remote };
+      })
+    };
+    return { ...base, project, setups: setups.map(({ repoId, host, member, state, path: path2 }) => {
+      if (!validId(repoId) || typeof host !== "string" || member !== null && !validId(member) || typeof state !== "string" || typeof path2 !== "string") throw new BotError("format");
+      return { repoId, host, member, state, path: path2 };
+    }) };
+  } finally {
+    db.close();
+    const after = locate(root);
+    if (after.profile !== profile || after.inode !== inode) throw new BotError("profile");
+  }
+}
+
+// src/worker/bot-router.ts
+import { createHash, randomUUID } from "node:crypto";
+
+// src/protocol/bot.ts
+var BOT_PREFIX = "bot-target:";
+
+// src/worker/bot-router.ts
+function hash(value) {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+function catalog(raw, field) {
+  if (!isRecord(raw) || raw.truncated !== false || !Array.isArray(raw[field]) || !raw[field].every(isRecord)) throw new BotError("catalog");
+  return raw[field];
+}
+function createBotRouter(deps) {
+  let active;
+  let epoch = 0;
+  let pending = Promise.resolve();
+  const preferences = /* @__PURE__ */ new Map();
+  let verified;
+  async function inspect(force, choice) {
+    const context = await deps.call("workspace.readContext").catch(() => {
+      if (active) throw new BotError("catalog");
+      return void 0;
+    });
+    const id = isRecord(context) ? context.workspaceId : void 0;
+    if (typeof id !== "string" || !id.startsWith("folder:")) return void 0;
+    const workspaces = catalog(await deps.call("workspace.list"), "workspaces");
+    const matches = workspaces.filter((w) => w.id === id);
+    const home = matches[0];
+    if (!home || matches.length !== 1 || home.kind !== "folder" || typeof home.path !== "string" || home.projectId !== null) throw new BotError("identity");
+    if (home.hostId !== null && home.hostId !== "local") throw new BotError("host");
+    const binding = await deps.binding(id.slice(7), home.path);
+    if (!binding) return void 0;
+    const { profile, bot, project } = binding;
+    const fingerprint = hash([id, home.path, binding]);
+    if (!project) {
+      verified = void 0;
+      return {
+        key: fingerprint,
+        path: home.path,
+        repoId: null,
+        address: null,
+        panel: { state: "unbound", choices: [], selected: null }
+      };
+    }
+    const projects = catalog(await deps.call("project.list"), "projects");
+    const validate = (repoId, path) => {
+      const repos = projects.filter((p) => p.id === repoId);
+      const repo = repos[0];
+      const trees = workspaces.filter((w) => w.projectId === repoId && w.path === path);
+      if (repos.length !== 1 || !repo || repo.path !== path || repo.kind !== "git" || repo.hostId !== "local" || trees.length !== 1 || trees[0]?.kind !== "worktree" || trees[0]?.hostId !== "local") throw new BotError("catalog");
+      return typeof repo.name === "string" && repo.name ? repo.name : "Git";
+    };
+    const preference = "bot-" + hash([profile, bot, project.id]);
+    const membership = hash([preference, project]);
+    let saved = preferences.get(preference);
+    if (saved === void 0) {
+      const stored = await deps.storage?.get(preference).catch(() => void 0);
+      saved = typeof stored === "string" ? stored : "";
+      preferences.set(preference, saved);
+    }
+    let choices;
+    let multiple;
+    if (!force && verified?.fingerprint === fingerprint && verified.choices.every((c) => deps.stamp?.(c.path) === c.stamp)) {
+      choices = verified.choices;
+      multiple = verified.multiple;
+      for (const c of choices) validate(c.repoId, c.path);
+    } else {
+      const setups = await deps.setups(project.id);
+      const projected = binding.setups.filter((s) => s.host === "local");
+      if (projected.length !== setups.length || projected.some((s) => !setups.some((row) => row.repoId === s.repoId && row.path === s.path && row.setupState === s.state && (row.memberId ?? null) === s.member))) throw new BotError("setup");
+      const result = resolveMembers(project, setups);
+      multiple = result.multiple;
+      choices = [];
+      for (const { repoId, path, remote } of result.candidates) {
+        const name = validate(repoId, path);
+        const address = await deps.verify(path, remote);
+        const key = hash([membership, repoId, path, remote]);
+        choices.push({ id: key, repoId, name, path, address, stamp: deps.stamp?.(path) });
+      }
+      const latest = await deps.call("workspace.readContext");
+      if (!isRecord(latest) || latest.workspaceId !== id || hash([id, home.path, await deps.binding(id.slice(7), home.path)]) !== fingerprint) {
+        throw new BotError("identity");
+      }
+      verified = { fingerprint, choices, multiple };
+    }
+    if (choice && !choices.some((c) => c.id === choice)) throw new BotError("identity");
+    const selected = multiple ? choices.find((c) => c.id === (choice ?? saved)) : choices[0];
+    const next = multiple && selected ? selected.id : "";
+    if (saved !== next) {
+      preferences.set(preference, next);
+      await deps.storage?.set(preference, next).catch(() => void 0);
+    }
+    return {
+      key: hash([fingerprint, selected?.id]),
+      path: selected?.path ?? null,
+      repoId: selected?.repoId ?? null,
+      address: selected?.address ?? null,
+      panel: {
+        state: selected ? "bound" : "choose",
+        selected: selected?.id ?? null,
+        choices: multiple ? choices.map((c) => ({ id: c.id, name: c.name + " \xB7 " + c.id.slice(0, 6) })) : []
+      }
+    };
+  }
+  function current(force = false, choice) {
+    const generation = epoch;
+    const request = pending.then(async () => {
+      if (generation !== epoch) throw new BotError("identity");
+      let next;
+      try {
+        next = await inspect(force, choice);
+      } catch (error) {
+        verified = void 0;
+        const state = error instanceof BotError ? error.state : "profile";
+        next = { path: null, repoId: null, address: null, key: state, panel: { state, choices: [], selected: null } };
+      }
+      if (generation !== epoch) throw new BotError("identity");
+      if (!next) {
+        active = void 0;
+        verified = void 0;
+        return void 0;
+      }
+      const token = active?.key === next.key ? active.token : BOT_PREFIX + next.key + ":" + randomUUID();
+      active = { ...next, token };
+      return active;
+    });
+    pending = request.then(() => {
+    }, () => {
+    });
+    return request;
+  }
+  return {
+    current,
+    invalidate() {
+      epoch++;
+      active = void 0;
+      verified = void 0;
+    },
+    async check(token, force = true) {
+      const route = await current(force);
+      if (!route?.path || route.token !== token) throw new BotError("identity");
+      return route;
+    }
+  };
+}
+
+// src/worker/bot-adapter.ts
+async function verifyCheckout(run, path, expected) {
+  try {
+    if (realpathSync2(path) !== path || !statSync(path).isDirectory()) throw new BotError("setup");
+    const options = { cwd: path, timeoutMs: 3e3 };
+    const root = await run("git", ["rev-parse", "--show-toplevel"], options);
+    if (root.stdout.trimEnd() !== path) throw new BotError("identity");
+    const output = await run("git", ["remote", "-v"], options);
+    const address = pickRemoteAddress(parseRemotes(output.stdout));
+    if (address ? address.host + "/" + address.path !== expected : expected !== null || output.stdout.trim()) {
+      throw new BotError("remote");
+    }
+    return address ?? null;
+  } catch (error) {
+    throw error instanceof BotError ? error : new BotError("setup");
+  }
+}
+function createBotAdapter(orca, run) {
+  return createBotRouter({
+    call: (method) => orca.host.call(method),
+    storage: {
+      async get(key) {
+        const raw = await orca.host.call("storage.get", { key });
+        return isRecord(raw) ? raw.value : void 0;
+      },
+      async set(key, value) {
+        await orca.host.call("storage.set", { key, value });
+      }
+    },
+    async binding(id, path) {
+      const root = process.env.ORCA_USER_DATA_PATH;
+      if (dirname(path) !== join2(homedir(), ".orca", "bots") && (!root || dirname(path) !== join2(root, "bots"))) return void 0;
+      const response = await orca.host.call("settings.get");
+      if (!isRecord(response) || !isRecord(response.settings)) throw new BotError("profile");
+      if (response.settings.botProjects === false) throw new BotError("disabled");
+      if (!root || !validId(id)) throw new BotError("profile");
+      const marker = readSmallJson(join2(path, "bot.json"));
+      if (!isRecord(marker) || !validId(marker.id)) throw new BotError("identity");
+      return readBinding(root, id, marker.id, basename(path));
+    },
+    async setups(project) {
+      try {
+        const cli = process.env.ORCA_CLI_COMMAND;
+        if (!cli || !isAbsolute3(cli)) throw new BotError("setup");
+        const output = await run(cli, [
+          "project",
+          "setups",
+          "--environment",
+          "local",
+          "--host",
+          "local",
+          "--project",
+          project,
+          "--json"
+        ], { timeoutMs: 4e3 });
+        const raw = JSON.parse(output.stdout);
+        if (raw.ok !== true || raw.result.truncated || !Array.isArray(raw.result.setups) || !raw.result.setups.every(isRecord)) throw new BotError("setup");
+        return raw.result.setups;
+      } catch {
+        throw new BotError("setup");
+      }
+    },
+    stamp(path) {
+      const stat8 = statSync(join2(path, ".git", "config"), { throwIfNoEntry: false });
+      return stat8 ? [stat8.ino, stat8.ctimeMs, stat8.size].join("/") : "missing";
+    },
+    verify: (path, remote) => verifyCheckout(run, path, remote)
+  });
+}
+
 // src/adapters/fs/env-files.ts
 import { stat } from "node:fs/promises";
-import { homedir } from "node:os";
+import { homedir as homedir2 } from "node:os";
 function createNodeEnvFiles() {
   return {
     homeDirectory() {
       try {
-        const home = homedir();
+        const home = homedir2();
         return home.length > 0 ? home : void 0;
       } catch {
         return void 0;
@@ -22,7 +455,7 @@ function createNodeEnvFiles() {
 }
 
 // src/adapters/fs/snapshot-store.ts
-import { createHash } from "node:crypto";
+import { createHash as createHash2 } from "node:crypto";
 import { constants } from "node:fs";
 import {
   access,
@@ -36,8 +469,8 @@ import {
   stat as stat2,
   writeFile
 } from "node:fs/promises";
-import { homedir as homedir2, tmpdir } from "node:os";
-import { join } from "node:path";
+import { homedir as homedir3, tmpdir } from "node:os";
+import { join as join3 } from "node:path";
 
 // src/core/repository-scope.ts
 var WORKTREE_PREFIX = "worktree ";
@@ -63,11 +496,6 @@ function scopedKeysOf(scopeRoot, workspaceRoot) {
 }
 function storeKeyOf(kind, scopeRoot, workspaceRoot) {
   return kind === "markdown" ? workspaceRoot : scopeRoot;
-}
-
-// src/core/json.ts
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 // src/core/snapshot-store.ts
@@ -437,8 +865,8 @@ var TICKETS_DIRECTORY = "tickets";
 var CHANGE_LOG_FILE = "changes.jsonl";
 function createNodeSnapshotStore(deps = {}) {
   const home = resolveHome(deps);
-  const fallbackRoot = join(resolveTmp(deps), `${DIRECTORY_NAME}-cache`);
-  const preferredRoot = deps.root ?? (home === void 0 ? fallbackRoot : join(home, `.${DIRECTORY_NAME}`, "cache"));
+  const fallbackRoot = join3(resolveTmp(deps), `${DIRECTORY_NAME}-cache`);
+  const preferredRoot = deps.root ?? (home === void 0 ? fallbackRoot : join3(home, `.${DIRECTORY_NAME}`, "cache"));
   const preferredDisplay = deps.root ?? (home === void 0 ? "\u7CFB\u7EDF\u4E34\u65F6\u76EE\u5F55" : `~/.${DIRECTORY_NAME}/cache`);
   let root = preferredRoot;
   let display = preferredDisplay;
@@ -519,7 +947,7 @@ function entryOperations(resolveRoot, onCommitStage) {
       let removed = 0;
       for (const name of names) {
         if (!isEntryDirectory(name) && !isLegacyFile(name)) continue;
-        await rm(join(root, name), { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+        await rm(join3(root, name), { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
         removed += 1;
       }
       return removed;
@@ -604,14 +1032,14 @@ function ticketOperations(resolveRoot, onCommitStage) {
 }
 async function commitEntry(root, key, entry, change, onCommitStage) {
   const directory = directoryFor(root, key);
-  const ticketsDirectory = join(directory, TICKETS_DIRECTORY);
+  const ticketsDirectory = join3(directory, TICKETS_DIRECTORY);
   await mkdir(ticketsDirectory, { recursive: true, mode: 448 });
   const previousMeta = await readMetaAt(root, key);
   const previousRevision = previousMeta?.storeRevision ?? 0;
   const revision = previousRevision + 1;
   for (const ticket of change.tickets) {
     await writeFileAtomic(
-      join(ticketsDirectory, `${hashOf(ticket.ref)}.json`),
+      join3(ticketsDirectory, `${hashOf(ticket.ref)}.json`),
       serializeSnapshotTicket(ticket)
     );
   }
@@ -650,7 +1078,7 @@ async function commitEntry(root, key, entry, change, onCommitStage) {
     ...change.metrics === void 0 ? {} : { metrics: change.metrics }
   };
   await onCommitStage?.("meta");
-  await writeFileAtomic(join(directory, META_FILE), serializeSnapshotStoreMeta(meta));
+  await writeFileAtomic(join3(directory, META_FILE), serializeSnapshotStoreMeta(meta));
   await removeOrphanTicketFiles(ticketsDirectory, currentRefs);
   await pruneChangeLog(directory);
   return revision;
@@ -664,7 +1092,7 @@ async function readEntryFromDirectory(directory) {
   const tickets = [];
   for (const ref of meta.ticketRefs) {
     try {
-      const raw = await readFile(join(directory, TICKETS_DIRECTORY, `${hashOf(ref)}.json`), "utf8");
+      const raw = await readFile(join3(directory, TICKETS_DIRECTORY, `${hashOf(ref)}.json`), "utf8");
       const ticket = parseSnapshotTicket(raw);
       if (ticket === void 0 || ticket.ref !== ref) return void 0;
       tickets.push(ticket);
@@ -697,7 +1125,7 @@ async function readMetaAt(root, key) {
 }
 async function readMetaFromDirectory(directory) {
   try {
-    return parseSnapshotStoreMeta(await readFile(join(directory, META_FILE), "utf8"));
+    return parseSnapshotStoreMeta(await readFile(join3(directory, META_FILE), "utf8"));
   } catch {
     return void 0;
   }
@@ -740,7 +1168,7 @@ async function readChangesSince(root, key, fromRevision) {
 }
 async function readTicketFile(directory, ref) {
   try {
-    const raw = await readFile(join(directory, TICKETS_DIRECTORY, `${hashOf(ref)}.json`), "utf8");
+    const raw = await readFile(join3(directory, TICKETS_DIRECTORY, `${hashOf(ref)}.json`), "utf8");
     const ticket = parseSnapshotTicket(raw);
     return ticket?.ref === ref ? ticket : void 0;
   } catch {
@@ -748,7 +1176,7 @@ async function readTicketFile(directory, ref) {
   }
 }
 async function appendChangeRecord(directory, committedRevision, record) {
-  const path = join(directory, CHANGE_LOG_FILE);
+  const path = join3(directory, CHANGE_LOG_FILE);
   const existing = await readChangeRecords(directory, true);
   const committed = (existing?.records ?? []).filter((item) => item.revision <= committedRevision);
   if (existing === void 0 || !existing.clean || committed.length !== existing.records.length) {
@@ -761,7 +1189,7 @@ async function appendChangeRecord(directory, committedRevision, record) {
 async function readChangeRecords(directory, tolerant) {
   let raw;
   try {
-    raw = await readFile(join(directory, CHANGE_LOG_FILE), "utf8");
+    raw = await readFile(join3(directory, CHANGE_LOG_FILE), "utf8");
   } catch {
     return { records: [], clean: true };
   }
@@ -812,7 +1240,7 @@ async function pruneChangeLog(directory) {
   const log = await readChangeRecords(directory, true);
   if (log === void 0 || log.records.length <= SNAPSHOT_STORE_CHANGE_LOG_LIMIT) return;
   await writeFileAtomic(
-    join(directory, CHANGE_LOG_FILE),
+    join3(directory, CHANGE_LOG_FILE),
     serializeChangeRecords(
       log.records.slice(log.records.length - SNAPSHOT_STORE_CHANGE_LOG_LIMIT)
     )
@@ -828,14 +1256,14 @@ async function removeOrphanTicketFiles(ticketsDirectory, refs) {
   const expected = new Set([...refs].map((ref) => `${hashOf(ref)}.json`));
   for (const name of names) {
     if (expected.has(name)) continue;
-    await rm(join(ticketsDirectory, name), { force: true });
+    await rm(join3(ticketsDirectory, name), { force: true });
   }
 }
 function directoryFor(root, key) {
-  return join(root, `${hashOf(key)}.dir`);
+  return join3(root, `${hashOf(key)}.dir`);
 }
 function legacyFileFor(root, key) {
-  return join(root, `${hashOf(key)}.json`);
+  return join3(root, `${hashOf(key)}.json`);
 }
 function isEntryDirectory(name) {
   return name.endsWith(".dir");
@@ -853,7 +1281,7 @@ async function scanEntryDirectories(root) {
   const scanned = [];
   for (const name of names) {
     if (!isEntryDirectory(name)) continue;
-    const path = join(root, name);
+    const path = join3(root, name);
     scanned.push({ path, entry: await readEntryFromDirectory(path) });
   }
   return scanned;
@@ -868,7 +1296,7 @@ async function removeLegacyFiles(root) {
   let removed = 0;
   for (const name of names) {
     if (!isLegacyFile(name)) continue;
-    await rm(join(root, name), { force: true });
+    await rm(join3(root, name), { force: true });
     removed += 1;
   }
   return removed;
@@ -897,7 +1325,7 @@ async function isDirectoryGone(key) {
   }
 }
 function hashOf(key) {
-  return createHash("sha256").update(key).digest("hex").slice(0, 16);
+  return createHash2("sha256").update(key).digest("hex").slice(0, 16);
 }
 async function isWritable(path) {
   try {
@@ -911,7 +1339,7 @@ async function isWritable(path) {
 function resolveHome(deps) {
   if (deps.home !== void 0) return deps.home.length > 0 ? deps.home : void 0;
   try {
-    const home = homedir2();
+    const home = homedir3();
     return home.length > 0 ? home : void 0;
   } catch {
     return void 0;
@@ -924,67 +1352,6 @@ function resolveTmp(deps) {
   } catch {
     return ".";
   }
-}
-
-// src/core/remote.ts
-var REMOTE_LINE = /^(\S+)\s+(\S+)\s+\((?:fetch|push)\)$/;
-var SCP_LIKE = /^[^@\s/]+@([^:/\s]+):(.+)$/;
-var SCHEME = /^(?:ssh|git|https?):\/\/(?:[^@/\s]+@)?([^:/\s]+)(?::\d+)?\/(.+)$/;
-var HOST = /^[A-Za-z0-9.-]+$/;
-var REPOSITORY_SEGMENT = /^[A-Za-z0-9_.-]+$/;
-function parseRemotes(output) {
-  const seen = /* @__PURE__ */ new Set();
-  const remotes = [];
-  for (const rawLine of output.split("\n")) {
-    const match = REMOTE_LINE.exec(rawLine.trim());
-    if (match === null) continue;
-    const name = match[1];
-    const url = match[2];
-    if (name === void 0 || url === void 0) continue;
-    const key = `${name}\0${url}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    remotes.push({ name, url });
-  }
-  return remotes;
-}
-function pickRemote(remotes) {
-  return remotes.find((remote) => remote.name === "origin") ?? remotes[0];
-}
-function parseRemoteUrl(url) {
-  const cleaned = url.trim().replace(/\/+$/, "").replace(/\.git$/, "");
-  const scp = SCP_LIKE.exec(cleaned);
-  if (scp !== null) return buildAddress(scp[1], scp[2]);
-  const scheme = SCHEME.exec(cleaned);
-  if (scheme !== null) return buildAddress(scheme[1], scheme[2]);
-  return void 0;
-}
-function pickRemoteAddress(remotes) {
-  const remote = pickRemote(remotes);
-  return remote === void 0 ? void 0 : parseRemoteUrl(remote.url);
-}
-function normalizeHost(host) {
-  return host.trim().toLowerCase().replace(/:\d+$/, "");
-}
-function repositorySlug(remote) {
-  if (remote === void 0) return void 0;
-  const segments = remote.path.split("/");
-  if (segments.length !== 2) return void 0;
-  const [owner, name] = segments;
-  if (owner === void 0 || name === void 0) return void 0;
-  if (!REPOSITORY_SEGMENT.test(owner) || !REPOSITORY_SEGMENT.test(name)) return void 0;
-  return `${owner}/${name}`;
-}
-function buildAddress(host, path) {
-  if (host === void 0 || path === void 0) return void 0;
-  const normalizedHost = normalizeHost(host);
-  if (normalizedHost.length === 0 || !HOST.test(normalizedHost)) return void 0;
-  const segments = path.split("/");
-  if (segments.length === 0) return void 0;
-  for (const segment of segments) {
-    if (segment.length === 0) return void 0;
-  }
-  return { host: normalizedHost, path: segments.join("/") };
 }
 
 // src/core/backend.ts
@@ -4830,7 +5197,7 @@ function createBackendResolver(deps) {
   };
 }
 async function resolveBackend(deps, files, blockerCapability, workspaceRoot) {
-  const address = await readAddress(deps.run, workspaceRoot);
+  const address = deps.verifiedAddress === void 0 ? await readAddress(deps.run, workspaceRoot) : deps.verifiedAddress ?? void 0;
   if (address !== void 0) {
     const glab = address.host === GITHUB_HOST ? void 0 : await readGlabAuth(deps.run, workspaceRoot);
     if (glab !== void 0 && !glab.installed && address.host === GITLAB_HOST) {
@@ -4930,7 +5297,7 @@ async function readTeaLogins(run, workspaceRoot) {
 }
 
 // src/worker/env-check-service.ts
-import { join as join3 } from "node:path";
+import { join as join5 } from "node:path";
 
 // src/core/env-check.ts
 function hostedBackend(backend) {
@@ -5182,7 +5549,7 @@ async function resolveOrcaCli(run, options = {}) {
 import { spawn } from "node:child_process";
 import { access as access2, stat as stat4 } from "node:fs/promises";
 import { constants as constants2 } from "node:fs";
-import { delimiter, extname, join as join2 } from "node:path";
+import { delimiter, extname, join as join4 } from "node:path";
 var STDOUT_LIMIT_BYTES = 8 * 1024 * 1024;
 var STDERR_LIMIT_BYTES = 256 * 1024;
 var COMMAND_TIMEOUT_MS = 3e4;
@@ -5243,7 +5610,7 @@ async function lookup(candidate) {
     return await isExecutable(executable) ? executable : void 0;
   }
   for (const directory of pathDirectories()) {
-    const full = join2(directory, executable);
+    const full = join4(directory, executable);
     if (await isExecutable(full)) return full;
   }
   return void 0;
@@ -5931,7 +6298,7 @@ function backendDetail(choice, address) {
   return address === void 0 ? basis : `${basis}\uFF08${address.host}\uFF09`;
 }
 async function probeWorkspace(files, workspaceRoot) {
-  const exists = await files.isFile(join3(workspaceRoot, TRACKER_DOC));
+  const exists = await files.isFile(join5(workspaceRoot, TRACKER_DOC));
   return exists ? { status: "pass", detail: `${TRACKER_DOC} \u5B58\u5728` } : { status: "fail", detail: `\u672A\u627E\u5230 ${TRACKER_DOC}`, reason: "workspace-uninitialized" };
 }
 async function probeCommands(deps, workspaceRoot, backend) {
@@ -6334,13 +6701,13 @@ function readTicketParams(params) {
 
 // src/worker/skill-installer.ts
 import { copyFile, mkdir as mkdir2, stat as stat7 } from "node:fs/promises";
-import { homedir as homedir4 } from "node:os";
-import { dirname, join as join5, resolve } from "node:path";
+import { homedir as homedir5 } from "node:os";
+import { dirname as dirname2, join as join7, resolve } from "node:path";
 
 // src/worker/skill-catalog.ts
 import { readdir as readdir3, stat as stat6 } from "node:fs/promises";
-import { homedir as homedir3 } from "node:os";
-import { join as join4 } from "node:path";
+import { homedir as homedir4 } from "node:os";
+import { join as join6 } from "node:path";
 var PROVIDER_SKILL_DIRECTORIES = [
   ".claude/skills",
   ".codex/skills",
@@ -6358,12 +6725,12 @@ function createSkillCatalog() {
   };
 }
 function providerSkillDirectories(home) {
-  return PROVIDER_SKILL_DIRECTORIES.map((directory) => join4(home, directory));
+  return PROVIDER_SKILL_DIRECTORIES.map((directory) => join6(home, directory));
 }
 function skillDirectories(workspaceRoot) {
   const home = resolveHome2();
   const directories = home === void 0 ? [] : [...providerSkillDirectories(home)];
-  return [...directories, join4(workspaceRoot, REPO_SKILL_DIRECTORY)];
+  return [...directories, join6(workspaceRoot, REPO_SKILL_DIRECTORY)];
 }
 async function listSkillNames(directories) {
   const names = /* @__PURE__ */ new Set();
@@ -6374,7 +6741,7 @@ async function listSkillNames(directories) {
 }
 async function findSkillFile(directories, name) {
   for (const directory of directories) {
-    const path = join4(directory, name, "SKILL.md");
+    const path = join6(directory, name, "SKILL.md");
     if (await isFile(path)) return path;
   }
   return void 0;
@@ -6389,7 +6756,7 @@ async function skillNamesIn(directory) {
   const names = [];
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
-    if (await isFile(join4(directory, entry.name, "SKILL.md"))) names.push(entry.name);
+    if (await isFile(join6(directory, entry.name, "SKILL.md"))) names.push(entry.name);
   }
   return names;
 }
@@ -6402,7 +6769,7 @@ async function isFile(path) {
 }
 function resolveHome2() {
   try {
-    const home = homedir3();
+    const home = homedir4();
     return home.length > 0 ? home : void 0;
   } catch {
     return void 0;
@@ -6444,15 +6811,15 @@ async function installPoolSkills(options = {}) {
   return { targets, installed, failed };
 }
 async function installSkill(source, skill, target) {
-  const from = join5(source, skill, "SKILL.md");
-  const to = join5(target, skill, "SKILL.md");
-  await mkdir2(dirname(to), { recursive: true });
+  const from = join7(source, skill, "SKILL.md");
+  const to = join7(target, skill, "SKILL.md");
+  await mkdir2(dirname2(to), { recursive: true });
   await copyFile(from, to);
 }
 async function existingProviderDirectories() {
   let home;
   try {
-    home = homedir4();
+    home = homedir5();
   } catch {
     return [];
   }
@@ -6480,11 +6847,11 @@ async function isFile2(path) {
 async function locatePluginSkillsDirectory() {
   let current = resolve(import.meta.dirname);
   for (let depth = 0; depth < 6; depth += 1) {
-    const candidate = join5(current, "skills");
-    if (await isFile2(join5(candidate, POOL_SKILL_NAMES[0], "SKILL.md"))) {
+    const candidate = join7(current, "skills");
+    if (await isFile2(join7(candidate, POOL_SKILL_NAMES[0], "SKILL.md"))) {
       return candidate;
     }
-    const parent = dirname(current);
+    const parent = dirname2(current);
     if (parent === current) break;
     current = parent;
   }
@@ -6504,6 +6871,23 @@ var WORKSPACE_CURRENT_REQUEST = "workspace.current";
 function registerRpcHandlers(orca, deps) {
   for (const method of Object.values(RPC_METHODS)) {
     orca.panels.handle(method, async (input) => {
+      if (deps.bot) {
+        const root = readWorkspaceRoot2(input);
+        const { router, services } = deps.bot;
+        const force = method === RPC_METHODS.snapshotRefresh || method === RPC_METHODS.ticketUpdate || method === RPC_METHODS.ticketDelete || method === RPC_METHODS.ticketWorktree;
+        try {
+          const route = await router.current(force);
+          if (route || root?.startsWith(BOT_PREFIX)) {
+            if (!route?.path || root !== route.token || !isRecord(input)) throw new Error();
+            const result = await dispatch(services(route), method, { ...input, workspaceRoot: route.path });
+            await router.check(route.token, false);
+            return result;
+          }
+        } catch {
+          orca.panels.post("bot.changed");
+          return { ok: false, error: { code: ERROR_CODES.invalidParams, message: "\u5DE5\u5355\u76EE\u6807\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u3002" } };
+        }
+      }
       const prepared = await prepareParams(deps, orca, method, input);
       if (!prepared.ok) return prepared.result;
       return dispatch(deps, method, prepared.params);
@@ -6556,7 +6940,17 @@ function registerRpcHandlers(orca, deps) {
       };
     }
   });
-  orca.panels.handle(WORKSPACE_CURRENT_REQUEST, async () => {
+  orca.panels.handle(WORKSPACE_CURRENT_REQUEST, async (input) => {
+    const choice = isRecord(input) && typeof input.choice === "string" ? input.choice : void 0;
+    const route = await deps.bot?.router.current(isRecord(input) && input.force === true, choice);
+    if (route) {
+      return { ok: true, result: {
+        root: route.path ? route.token : null,
+        contextKey: route.token,
+        bot: route.panel,
+        candidates: []
+      } };
+    }
     deps.workspace.invalidate();
     const resolution = await deps.workspace.resolve();
     if (resolution.status === "resolved") {
@@ -8138,6 +8532,7 @@ async function update(deps, params) {
       return unsupported(kind, "\u4FEE\u6539\u5DE5\u5355\u5C5E\u6027");
     }
     const storeKey = await cacheKeyOf(deps, target.workspaceRoot, resolved2.kind);
+    await deps.beforeWrite?.();
     await updateTicket(target.workspaceRoot, referenceOf(target), patch);
     await syncCachedTicket(deps, storeKey, target.ref, patch);
     logResult(deps, "info", kind, "update", startedAt);
@@ -8194,6 +8589,7 @@ async function remove(deps, params) {
       return failure5(code, `\u6CA1\u6709\u5220\u9664\u8FD9\u5F20\u5DE5\u5355\u7684\u6743\u9650\uFF08${BACKEND_LABELS[kind]}\uFF09\u3002`);
     }
     const storeKey = await cacheKeyOf(deps, target.workspaceRoot, resolved2.kind);
+    await deps.beforeWrite?.();
     await deleteTicket(target.workspaceRoot, referenceOf(target));
     await removeCachedTicket(deps, storeKey, target.ref);
     logResult(deps, "info", kind, "delete", startedAt);
@@ -8541,7 +8937,7 @@ async function createWorktree(deps, params) {
       category: categorize(detail.labels, TRACKER_LABELS),
       reference: detail.url
     });
-    const current = await readCurrentWorktree(deps, cli, target.workspaceRoot);
+    const current = deps.repoId ? { repoId: deps.repoId } : await readCurrentWorktree(deps, cli, target.workspaceRoot);
     if (current === void 0) {
       const code = ERROR_CODES.worktreeCreateFailed;
       logResult2(deps, "warn", kind, "worktree", startedAt, code);
@@ -8552,7 +8948,9 @@ async function createWorktree(deps, params) {
       logResult2(deps, "info", kind, "worktree", startedAt);
       return { ok: true, result: worktreeResultOf(existing, detail.url, plan.name, false) };
     }
-    const output = await deps.run(cli.command, worktreeCreateArgs(plan), {
+    const args = deps.repoId ? [...worktreeCreateArgs(plan), "--environment", "local", "--repo", "id:" + deps.repoId] : worktreeCreateArgs(plan);
+    await deps.beforeWrite?.();
+    const output = await deps.run(cli.command, args, {
       cwd: target.workspaceRoot,
       timeoutMs: WORKTREE_CREATE_TIMEOUT_MS
     });
@@ -8578,7 +8976,8 @@ async function readCurrentWorktree(deps, cli, workspaceRoot) {
   return parseWorktreeCurrentOutput(output.stdout);
 }
 async function listExisting(deps, cli, workspaceRoot, repoId, branch) {
-  const output = await deps.run(cli.command, worktreeListArgs(repoId), {
+  const args = worktreeListArgs(repoId);
+  const output = await deps.run(cli.command, deps.repoId ? [...args, "--environment", "local"] : args, {
     cwd: workspaceRoot,
     timeoutMs: WORKTREE_CREATE_TIMEOUT_MS
   });
@@ -8695,7 +9094,7 @@ function createTimer() {
 }
 
 // src/worker/workspace-resolver.ts
-import { homedir as homedir5 } from "node:os";
+import { homedir as homedir6 } from "node:os";
 var PREFERENCE_KEY = "workspace-selection";
 var PREFERENCE_VERSION = 1;
 function createWorkspaceResolver(host, storage) {
@@ -8835,7 +9234,7 @@ function containsPath(title, path) {
   }
 }
 function pathForms(path) {
-  const home = comparablePath(homedir5());
+  const home = comparablePath(homedir6());
   const comparable = comparablePath(path);
   const forms = [comparable];
   if (home.length > 0 && comparable.startsWith(`${home}/`)) {
@@ -8944,8 +9343,8 @@ function activate(orca) {
   const ticket = createTicketService({ resolve: resolve2, scope, now, log, store });
   const worktree = createTicketWorktreeService({ resolve: resolve2, run, now, log });
   const avatar = createAvatarService();
-  const envCheck = createEnvCheckService({
-    resolve: resolveFresh,
+  const makeEnv = (resolveFresh2, log2) => createEnvCheckService({
+    resolve: resolveFresh2,
     github: createGithubEnvProbe({ run }),
     gitlab: createGitlabEnvProbe({ run }),
     gitea: createGiteaEnvProbe({ run }),
@@ -8955,8 +9354,30 @@ function activate(orca) {
     run,
     now,
     deadline: createProbeDeadline(timer, ENV_PROBE_TIMEOUT_MS),
-    log
+    log: log2
   });
+  const envCheck = makeEnv(resolveFresh, log);
+  const router = createBotAdapter(orca, run);
+  let generation;
+  function services(route) {
+    if (generation?.token === route.token) return generation.services;
+    const scope2 = createRepositoryScopeResolver({ run });
+    const backend = { run, runBinary, now, files, scope: scope2, verifiedAddress: route.address };
+    const resolve3 = createBackendResolver(backend);
+    const beforeWrite = async () => {
+      await router.check(route.token);
+    };
+    const safeLog = (level, event) => log(level, event, {});
+    const common = { scope: scope2, resolve: resolve3, now, log: safeLog, beforeWrite };
+    const services2 = {
+      snapshot: createSnapshotService({ ...common, labels: TRACKER_LABELS }),
+      ticket: createTicketService(common),
+      worktree: createTicketWorktreeService({ ...common, run, repoId: route.repoId }),
+      envCheck: makeEnv(createBackendResolver({ ...backend, cache: false }), safeLog)
+    };
+    generation = { token: route.token, services: services2 };
+    return services2;
+  }
   const workspace = createWorkspaceResolver(orca.host, orca.storage);
   const linkOpen = createLinkOpenService({
     run,
@@ -8996,6 +9417,7 @@ function activate(orca) {
     }
   });
   registerRpcHandlers(orca, {
+    bot: { router, services },
     snapshot,
     ticket,
     worktree,
@@ -9008,6 +9430,18 @@ function activate(orca) {
   });
   orca.commands.register(REFRESH_COMMAND_ID, async () => {
     workspace.invalidate();
+    const route = await router.current(true);
+    if (route) {
+      orca.panels.post("bot.changed");
+      if (!route.path) return "\u8BF7\u5728\u9762\u677F\u6838\u9A8C\u5DE5\u5355\u76EE\u6807\u3002";
+      const updated = await services(route).snapshot.handle(RPC_METHODS.snapshotRefresh, {
+        workspaceRoot: route.path,
+        full: true
+      });
+      await router.check(route.token, false);
+      orca.panels.post(SNAPSHOT_REFRESHED_EVENT);
+      return updated;
+    }
     const result = await refreshWorkspace(orca, { snapshot, workspace, log });
     orca.panels.post(SNAPSHOT_REFRESHED_EVENT, { result });
     return result;
@@ -9022,6 +9456,8 @@ function activate(orca) {
     return `\u5DF2\u5728 Orca \u91CC\u6253\u5F00 ${resolution.candidate.path}`;
   });
   orca.events.on("workspace.changed", () => {
+    router.invalidate();
+    generation = void 0;
     workspace.invalidate();
   });
 }

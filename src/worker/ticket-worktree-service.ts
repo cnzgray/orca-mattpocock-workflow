@@ -42,6 +42,8 @@ import { readTicketParams, type TicketParams } from './rpc-params.ts'
 
 /** worktree 服务依赖。 */
 export interface TicketWorktreeServiceDeps {
+  readonly beforeWrite?: () => Promise<void>
+  readonly repoId?: string | null
   /** 按工作区解析后端；解析结果由宿主自己缓存。 */
   readonly resolve: BackendResolver
   /** 命令执行器；Orca 命令行与 git 命令共用。 */
@@ -132,7 +134,8 @@ async function createWorktree(
       reference: detail.url,
     })
 
-    const current = await readCurrentWorktree(deps, cli, target.workspaceRoot)
+    const current = deps.repoId ? { repoId: deps.repoId }
+      : await readCurrentWorktree(deps, cli, target.workspaceRoot)
     if (current === undefined) {
       const code = ERROR_CODES.worktreeCreateFailed
       logResult(deps, 'warn', kind, 'worktree', startedAt, code)
@@ -145,7 +148,11 @@ async function createWorktree(
       return { ok: true, result: worktreeResultOf(existing, detail.url, plan.name, false) }
     }
 
-    const output = await deps.run(cli.command, worktreeCreateArgs(plan), {
+    const args = deps.repoId
+      ? [...worktreeCreateArgs(plan), '--environment', 'local', '--repo', 'id:' + deps.repoId]
+      : worktreeCreateArgs(plan)
+    await deps.beforeWrite?.()
+    const output = await deps.run(cli.command, args, {
       cwd: target.workspaceRoot,
       timeoutMs: WORKTREE_CREATE_TIMEOUT_MS,
     })
@@ -203,7 +210,8 @@ async function listExisting(
   repoId: string,
   branch: string,
 ): Promise<WorktreeRecord | undefined> {
-  const output = await deps.run(cli.command, worktreeListArgs(repoId), {
+  const args = worktreeListArgs(repoId)
+  const output = await deps.run(cli.command, deps.repoId ? [...args, '--environment', 'local'] : args, {
     cwd: workspaceRoot,
     timeoutMs: WORKTREE_CREATE_TIMEOUT_MS,
   })

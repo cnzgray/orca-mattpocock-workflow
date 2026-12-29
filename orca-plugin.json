@@ -42,6 +42,12 @@
     ],
     "settings": [
       {
+        "key": "botProjects",
+        "title": "Follow local Bot projects (read-only Orca profile metadata)",
+        "type": "boolean",
+        "default": true
+      },
+      {
         "key": "language",
         "title": "Language",
         "type": "string",

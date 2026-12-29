@@ -4,6 +4,8 @@
  * 面板用 `orca.plugin.request(name, input)` 找 worker 里的同名处理器，
  * 所以这里按协议里的方法名逐个注册，入参与出参形状保持不变。
  */
+import { BOT_PREFIX } from '../protocol/bot.ts'
+import type { BotRouter, Route } from './bot-router.ts'
 import { isRecord } from '../core/json.ts'
 import { LINK_OPEN_METHOD } from '../protocol/link-open.ts'
 import { LOG_EVENTS } from '../protocol/log-events.ts'
@@ -64,7 +66,9 @@ export const OPEN_WORKSPACE_REQUEST = 'workspace.open'
 export const WORKSPACE_CURRENT_REQUEST = 'workspace.current'
 
 /** 桥接依赖。 */
+export type TrackerServices = Pick<RpcBridgeDeps, 'snapshot' | 'ticket' | 'worktree' | 'envCheck'>
 export interface RpcBridgeDeps {
+  readonly bot?: { router: BotRouter; services(route: Route): TrackerServices }
   readonly snapshot: SnapshotService
   readonly ticket: TicketService
   readonly worktree: TicketWorktreeService
@@ -84,6 +88,24 @@ export interface RpcBridgeDeps {
 export function registerRpcHandlers(orca: OrcaWorkerApi, deps: RpcBridgeDeps): void {
   for (const method of Object.values(RPC_METHODS)) {
     orca.panels.handle(method, async (input) => {
+      if (deps.bot) {
+        const root = readWorkspaceRoot(input)
+        const { router, services } = deps.bot
+        const force = method === RPC_METHODS.snapshotRefresh || method === RPC_METHODS.ticketUpdate ||
+          method === RPC_METHODS.ticketDelete || method === RPC_METHODS.ticketWorktree
+        try {
+          const route = await router.current(force)
+          if (route || root?.startsWith(BOT_PREFIX)) {
+            if (!route?.path || root !== route.token || !isRecord(input)) throw new Error()
+            const result = await dispatch(services(route), method, { ...input, workspaceRoot: route.path })
+            await router.check(route.token, false)
+            return result
+          }
+        } catch {
+          orca.panels.post('bot.changed')
+          return { ok: false, error: { code: ERROR_CODES.invalidParams, message: '工单目标已变化，请刷新。' } }
+        }
+      }
       const prepared = await prepareParams(deps, orca, method, input)
       if (!prepared.ok) return prepared.result
       return dispatch(deps, method, prepared.params)
@@ -145,7 +167,13 @@ export function registerRpcHandlers(orca: OrcaWorkerApi, deps: RpcBridgeDeps): v
     }
   })
 
-  orca.panels.handle(WORKSPACE_CURRENT_REQUEST, async () => {
+  orca.panels.handle(WORKSPACE_CURRENT_REQUEST, async (input) => {
+    const choice = isRecord(input) && typeof input.choice === 'string' ? input.choice : undefined
+    const route = await deps.bot?.router.current(isRecord(input) && input.force === true, choice)
+    if (route) {
+      return { ok: true, result: { root: route.path ? route.token : null,
+        contextKey: route.token, bot: route.panel, candidates: [] } }
+    }
     // 面板每次启动或聚焦上下文变化都问一次：重新按当前线索认领，
     // 候选随响应返回，不依赖推送是否被去重抑制。
     deps.workspace.invalidate()
@@ -169,7 +197,7 @@ export function registerRpcHandlers(orca: OrcaWorkerApi, deps: RpcBridgeDeps): v
 }
 
 /** 按方法名分发到对应服务。 */
-function dispatch(deps: RpcBridgeDeps, method: string, params: unknown): Promise<RpcResult<unknown>> {
+function dispatch(deps: TrackerServices, method: string, params: unknown): Promise<RpcResult<unknown>> {
   if (method === RPC_METHODS.envCheck) return deps.envCheck.handle(method, params)
   if (method === RPC_METHODS.snapshotCache) return deps.snapshot.cache(params)
   if (method === RPC_METHODS.ticketWorktree) return deps.worktree.handle(method, params)

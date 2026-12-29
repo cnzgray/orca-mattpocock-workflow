@@ -12,6 +12,9 @@
  * 宿主事件在模块加载时就订阅：React 的副作用先子后父，若等到挂载后再订阅，
  * 子组件发出的第一个请求可能早于订阅，候选事件会被漏掉。
  */
+import { watchBot } from './bot-watch.ts'
+import type { BotPanel } from '../protocol/bot.ts'
+import { clearDetailCache } from './detail-cache.ts'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -22,7 +25,7 @@ import {
   type PanelCapabilityProbe,
 } from './capabilities.ts'
 import { readFrame } from './host.ts'
-import { LocaleProvider } from './i18n.ts'
+import { LocaleProvider, useMessages } from './i18n.ts'
 import { promptCopy } from './injection.ts'
 import {
   createPanelClient,
@@ -36,6 +39,8 @@ import { WorkspacePicker } from './workspace-picker.tsx'
 
 /** 宿主事件的最新状态。 */
 interface HostState {
+  readonly bot: BotPanel | null
+  readonly pending: boolean
   /** worker 推来的工作区候选；null 表示没有待选的工作区。 */
   readonly candidates: readonly WorkspaceCandidate[] | null
   /** 当前用的工作区根目录；空串表示让 worker 自己认领。 */
@@ -49,6 +54,8 @@ interface HostState {
 }
 
 let hostState: HostState = {
+  bot: null,
+  pending: true,
   candidates: null,
   workspaceRoot: '',
   contextKey: '',
@@ -83,11 +90,16 @@ let claimSequence = 0
  * `workspaceRoot` 也由 worker 给出的路径决定，面板重载后仍能恢复同一个工作区。
  * @param client - 面板客户端。
  */
-async function syncWorkspaceClaim(client: PanelClient): Promise<void> {
+async function syncWorkspaceClaim(client: PanelClient, options: { choice?: string; force?: boolean } = {}): Promise<void> {
   const current = claimSequence + 1
   claimSequence = current
-  const result = await client.currentWorkspace()
-  if (current !== claimSequence || !result.ok) return
+  const result = await client.currentWorkspace(options)
+  if (current !== claimSequence) return
+  if (!result.ok) {
+    updateHostState({ pending: false, candidates: null, workspaceRoot: '',
+      bot: { state: 'profile', choices: [], selected: null } })
+    return
+  }
 
   const claim = result.result
   const candidates = claim.candidates.length > 0 ? claim.candidates : null
@@ -101,7 +113,10 @@ async function syncWorkspaceClaim(client: PanelClient): Promise<void> {
   const needsReload =
     contextChanged || root !== hostState.workspaceRoot || nextCandidates !== previousCandidates
 
+  if (hostState.bot && needsReload) clearDetailCache(hostState.workspaceRoot)
   updateHostState({
+    pending: false,
+    bot: claim.bot ?? null,
     candidates,
     contextKey: claim.contextKey.length > 0 ? claim.contextKey : hostState.contextKey,
     workspaceRoot: root,
@@ -140,7 +155,13 @@ function subscribeHostEvents(client: PanelClient): void {
   frame.plugin.on('snapshot.refreshed', () => {
     updateHostState({ refreshToken: hostState.refreshToken + 1 })
   })
+  const recheck = () => {
+    void syncWorkspaceClaim(client, { force: true })
+  }
+  frame.plugin.on('bot.changed', recheck)
+  frame.settings?.onDidChange(({ key }) => { if (key === 'botProjects') recheck() })
   frame.on('workspace.changed', () => {
+    updateHostState({ pending: true, candidates: null })
     // 事件只当触发：是否换了工作区由 worker 返回的上下文键与路径决定。
     void syncWorkspaceClaim(client)
   })
@@ -154,7 +175,8 @@ function subscribeHostEvents(client: PanelClient): void {
 function App(props: { readonly client: PanelClient }): React.ReactElement {
   const host = React.useSyncExternalStore(subscribeHost, getHostState)
   const [probe, setProbe] = React.useState<PanelCapabilityProbe | null>(null)
-  const [workerReachable, setWorkerReachable] = React.useState(false)
+  const t = useMessages()
+  const workerReachable = !host.pending && host.bot?.state !== 'profile'
 
   // 剪贴板可写性要读一次权限状态；读到之前不把面板能力算成可用或不可用。
   React.useEffect(() => {
@@ -167,21 +189,10 @@ function App(props: { readonly client: PanelClient }): React.ReactElement {
     }
   }, [])
 
-  // 探测 worker：能完成一次请求就算可达（即使这次请求本身失败）。
   React.useEffect(() => {
-    let active = true
-    void props.client.cache('').then(
-      () => {
-        if (active) setWorkerReachable(true)
-      },
-      () => {
-        if (active) setWorkerReachable(false)
-      },
-    )
-    return () => {
-      active = false
-    }
-  }, [props.client])
+    if (!host.bot || host.pending) return
+    return watchBot(force => syncWorkspaceClaim(props.client, { force }))
+  }, [props.client, host.bot?.state, host.pending])
 
   const capabilities = React.useMemo(
     () => (probe === null ? [] : panelCapabilityDiagnostics(probe, workerReachable)),
@@ -208,7 +219,27 @@ function App(props: { readonly client: PanelClient }): React.ReactElement {
           }}
         />
       )}
-      <AvatarSourceProvider loader={loadAvatar}>
+      {host.pending ? <div role="status">{t('common.identifyingRepository')}</div> : null}
+      {!host.pending && host.bot && (host.bot.state !== 'bound' || host.bot.choices.length > 0) ? (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 8 }}>
+          <span role="status">{t(`bot.${host.bot.state}`)}</span>
+          {host.bot.choices.length > 0 ? (
+            <select aria-label={t('bot.choose')} value={host.bot.selected ?? ''}
+              style={{ minWidth: 0, flex: 1 }}
+              onChange={event => {
+                updateHostState({ pending: true })
+                void syncWorkspaceClaim(props.client, { choice: event.target.value, force: true })
+              }}>
+              <option value="" disabled>{t('bot.choose')}</option>
+              {host.bot.choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          ) : null}
+          {!host.workspaceRoot ? <button onClick={() => void syncWorkspaceClaim(props.client, { force: true })}>
+            {t('common.recheck')}
+          </button> : null}
+        </div>
+      ) : null}
+      {!host.pending && (!host.bot || host.workspaceRoot) ? <AvatarSourceProvider loader={loadAvatar}>
         <TaskPanel
           key={`${host.workspaceRoot}:${String(host.epoch)}`}
           client={props.client}
@@ -217,7 +248,7 @@ function App(props: { readonly client: PanelClient }): React.ReactElement {
           refreshToken={host.refreshToken}
           clientCapabilities={() => capabilities}
         />
-      </AvatarSourceProvider>
+      </AvatarSourceProvider> : null}
     </div>
   )
 }

@@ -7,6 +7,7 @@
  * 偏好键与工单缓存的归并规则一致：托管后端按仓库身份（同一仓库的多个 worktree 共用一份），
  * 本地 Markdown 按工作区隔离。升级前按工作区根目录存的条目在读取时作为回退。
  */
+import { BOT_PREFIX } from '../protocol/bot.ts'
 import * as React from 'react'
 
 import type { WorkspaceSnapshot } from '../protocol/tracker.ts'
@@ -137,6 +138,7 @@ export function viewPreferenceKey(
   workspaceRoot: string | undefined,
 ): string | undefined {
   if (snapshot === null || workspaceRoot === undefined) return undefined
+  if (workspaceRoot.startsWith(BOT_PREFIX)) return workspaceRoot.split(':').slice(0, 2).join(':')
   if (snapshot.backend === 'markdown') return workspaceRoot
   const host = snapshot.repositoryHost === null ? '' : `@${snapshot.repositoryHost}`
   return `${snapshot.backend}${host}/${snapshot.repository}`

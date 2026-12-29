@@ -61,6 +61,8 @@ export interface BackendResolverDeps {
    * 或刚加上远端时，「重新检查」必须重新探测。
    */
   readonly cache?: boolean
+  /** Bot 路由刚核实的远端，null 表示仅本地。避免再次探测时切到另一远端。 */
+  readonly verifiedAddress?: RepositoryAddress | null
 }
 
 /** 一套命令行登录状态的探测结果。 */
@@ -117,7 +119,9 @@ async function resolveBackend(
   blockerCapability: Map<string, Promise<boolean>>,
   workspaceRoot: string,
 ): Promise<ResolvedBackend> {
-  const address = await readAddress(deps.run, workspaceRoot)
+  const address = deps.verifiedAddress === undefined
+    ? await readAddress(deps.run, workspaceRoot)
+    : deps.verifiedAddress ?? undefined
 
   if (address !== undefined) {
     // GitHub 不需要探测登录；其余主机先确认 glab 是否安装、登录了哪些实例。

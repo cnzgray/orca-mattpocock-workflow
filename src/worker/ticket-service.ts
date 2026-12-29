@@ -38,6 +38,7 @@ import { readTicketParams, readWorkspaceRoot, type TicketParams } from './rpc-pa
 
 /** 工单服务依赖。 */
 export interface TicketServiceDeps {
+  readonly beforeWrite?: () => Promise<void>
   /** 按工作区解析后端；解析结果由宿主自己缓存。 */
   readonly resolve: BackendResolver
   /** 按工作区解析仓库作用域；写操作据此定位共享的缓存。 */
@@ -145,6 +146,7 @@ async function update(
 
     // 先定位缓存键：作用域解析失败时不动远端，避免「改了却没记进缓存」。
     const storeKey = await cacheKeyOf(deps, target.workspaceRoot, resolved.kind)
+    await deps.beforeWrite?.()
     await updateTicket(target.workspaceRoot, referenceOf(target), patch)
     await syncCachedTicket(deps, storeKey, target.ref, patch)
     logResult(deps, 'info', kind, 'update', startedAt)
@@ -215,6 +217,7 @@ async function remove(
     }
 
     const storeKey = await cacheKeyOf(deps, target.workspaceRoot, resolved.kind)
+    await deps.beforeWrite?.()
     await deleteTicket(target.workspaceRoot, referenceOf(target))
     await removeCachedTicket(deps, storeKey, target.ref)
     logResult(deps, 'info', kind, 'delete', startedAt)
